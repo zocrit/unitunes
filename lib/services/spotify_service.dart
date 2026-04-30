@@ -154,8 +154,9 @@ class SpotifyService implements MusicService {
     if (match == null) return null;
 
     try {
-      final jsonStr = match.group(1)!;
-      final data = jsonDecode(jsonStr) as Map<String, dynamic>;
+      var data = jsonDecode(match.group(1)!);
+      if (data is List) data = data.first;
+      if (data is! Map) return null;
       final name = data['name'] as String?;
       if (name == null) return null;
 
