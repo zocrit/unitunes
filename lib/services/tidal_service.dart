@@ -55,31 +55,26 @@ class TidalService implements MusicService {
     };
     if (type == null) return null;
 
-    try {
-      final html = await fetchHtml(match.group(0)!);
-      if (html == null) return null;
-      final og = ogMetaFrom(html);
-      final title = og.title;
-      if (title == null) return null;
+    final html = await fetchHtml(match.group(0)!);
+    if (html == null) return null;
+    final og = ogMetaFrom(html);
+    final title = og.title;
+    if (title == null) return null;
 
-      if (type == ContentType.artist) {
-        return SearchParams(artist: title, imageUrl: og.image, type: type);
-      }
-
-      final sep = title.indexOf(' - ');
-      final artist = sep == -1 ? null : title.substring(0, sep);
-      final name = sep == -1 ? title : title.substring(sep + 3);
-      return SearchParams(
-        name: type == ContentType.song ? name : null,
-        album: type == ContentType.album ? name : null,
-        artist: artist,
-        imageUrl: og.image,
-        type: type,
-      );
-    } catch (e) {
-      debugPrint('Tidal parse failed: $e');
-      return null;
+    if (type == ContentType.artist) {
+      return SearchParams(artist: title, imageUrl: og.image, type: type);
     }
+
+    final sep = title.indexOf(' - ');
+    final artist = sep == -1 ? null : title.substring(0, sep);
+    final name = sep == -1 ? title : title.substring(sep + 3);
+    return SearchParams(
+      name: type == ContentType.song ? name : null,
+      album: type == ContentType.album ? name : null,
+      artist: artist,
+      imageUrl: og.image,
+      type: type,
+    );
   }
 
   @override
@@ -91,28 +86,23 @@ class TidalService implements MusicService {
 
     final searchType = _searchTypes[params.type] ?? 'tracks';
 
-    try {
-      final uri = Uri.parse('$_apiBase/search/$searchType').replace(
-        queryParameters: {
-          'query': params.query,
-          'limit': '10',
-          'countryCode': _countryCode,
-        },
-      );
+    final uri = Uri.parse('$_apiBase/search/$searchType').replace(
+      queryParameters: {
+        'query': params.query,
+        'limit': '10',
+        'countryCode': _countryCode,
+      },
+    );
 
-      final response = await http
-          .get(uri, headers: {'x-tidal-token': _token})
-          .timeout(const Duration(seconds: 10));
+    final response = await http
+        .get(uri, headers: {'x-tidal-token': _token})
+        .timeout(const Duration(seconds: 10));
 
-      if (response.statusCode != 200) {
-        throw Exception('status ${response.statusCode}');
-      }
-
-      return _parseResults(jsonDecode(response.body), params.type);
-    } catch (e) {
-      debugPrint('Tidal search failed: $e');
-      return SearchResult(results: []);
+    if (response.statusCode != 200) {
+      throw http.ClientException('Tidal search: status ${response.statusCode}');
     }
+
+    return _parseResults(jsonDecode(response.body), params.type);
   }
 
   SearchResult _parseResults(Map<String, dynamic> data, ContentType type) {

@@ -72,12 +72,8 @@ class SpotifyService implements MusicService {
   @override
   Future<SearchResult> search(SearchParams params) async {
     if (_spotifyApi != null) {
-      try {
-        final result = await _apiSearch(params);
-        if (result != null) return result;
-      } catch (e) {
-        debugPrint('Spotify API search failed: $e');
-      }
+      final result = await _apiSearch(params);
+      if (result != null) return result;
     }
 
     final encoded = Uri.encodeComponent(params.query);
@@ -136,14 +132,9 @@ class SpotifyService implements MusicService {
   }
 
   Future<SearchParams?> _scrape(String url, String urlType) async {
-    try {
-      final html = await fetchHtml(url);
-      if (html == null) return null;
-      return _parseJsonLd(html, urlType);
-    } catch (e) {
-      debugPrint('Spotify scrape failed: $e');
-      return null;
-    }
+    final html = await fetchHtml(url);
+    if (html == null) return null;
+    return _parseJsonLd(html, urlType);
   }
 
   SearchParams? _parseJsonLd(String html, String urlType) {
@@ -200,67 +191,51 @@ class SpotifyService implements MusicService {
   }
 
   Future<SearchParams?> _apiLookup(String id, String urlType) async {
-    try {
-      switch (urlType) {
-        case 'track':
-          final track = await _spotifyApi!.tracks.get(id);
-          return SearchParams(
-            name: track.name,
-            album: track.album?.name,
-            artist:
-                track.artists?.isNotEmpty == true
-                    ? track.artists!.first.name
-                    : null,
-            imageUrl: track.album?.images?.firstOrNull?.url,
-            type: ContentType.song,
-          );
-        case 'artist':
-          final artist = await _spotifyApi!.artists.get(id);
-          return SearchParams(
-            artist: artist.name,
-            imageUrl: artist.images?.firstOrNull?.url,
-            type: ContentType.artist,
-          );
-        case 'album':
-          final album = await _spotifyApi!.albums.get(id);
-          return SearchParams(
-            album: album.name,
-            artist:
-                album.artists?.isNotEmpty == true
-                    ? album.artists!.first.name
-                    : null,
-            imageUrl: album.images?.firstOrNull?.url,
-            type: ContentType.album,
-          );
-        default:
-          return null;
-      }
-    } catch (e) {
-      debugPrint('Spotify API lookup failed: $e');
-      return null;
+    switch (urlType) {
+      case 'track':
+        final track = await _spotifyApi!.tracks.get(id);
+        return SearchParams(
+          name: track.name,
+          album: track.album?.name,
+          artist: track.artists?.firstOrNull?.name,
+          imageUrl: track.album?.images?.firstOrNull?.url,
+          type: ContentType.song,
+        );
+      case 'artist':
+        final artist = await _spotifyApi!.artists.get(id);
+        return SearchParams(
+          artist: artist.name,
+          imageUrl: artist.images?.firstOrNull?.url,
+          type: ContentType.artist,
+        );
+      case 'album':
+        final album = await _spotifyApi!.albums.get(id);
+        return SearchParams(
+          album: album.name,
+          artist: album.artists?.firstOrNull?.name,
+          imageUrl: album.images?.firstOrNull?.url,
+          type: ContentType.album,
+        );
+      default:
+        return null;
     }
   }
 
   static Future<String?> _resolveShortLink(String url) async {
-    try {
-      var current = url;
-      for (var i = 0; i < 10; i++) {
-        final request = http.Request('GET', Uri.parse(current))
-          ..followRedirects = false;
-        final response = await request.send().timeout(
-          const Duration(seconds: 10),
-        );
-        final location = response.headers['location'];
-        if (location == null) return null;
-        final next = Uri.parse(current).resolve(location).toString();
-        if (_spotifyUrlPattern.hasMatch(next)) return next;
-        current = next;
-      }
-      debugPrint('Spotify short link: too many redirects');
-      return null;
-    } catch (e) {
-      debugPrint('Failed to resolve Spotify short link: $e');
-      return null;
+    var current = url;
+    for (var i = 0; i < 10; i++) {
+      final request = http.Request('GET', Uri.parse(current))
+        ..followRedirects = false;
+      final response = await request.send().timeout(
+        const Duration(seconds: 10),
+      );
+      final location = response.headers['location'];
+      if (location == null) return null;
+      final next = Uri.parse(current).resolve(location).toString();
+      if (_spotifyUrlPattern.hasMatch(next)) return next;
+      current = next;
     }
+    debugPrint('Spotify short link: too many redirects');
+    return null;
   }
 }

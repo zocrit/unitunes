@@ -350,6 +350,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         _failConversion('No results found');
       }
     } catch (e) {
+      debugPrint('conversion failed: $e');
       if (stale()) return;
       _failConversion('Conversion failed');
     }
