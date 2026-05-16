@@ -13,7 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val CHANNEL = "io.github.zocrit.unitunes/share_target"
     private val EVENT_CHANNEL = "io.github.zocrit.unitunes/share_target_events"
-    private var shareTargetType: String = "youtube_music"
+    private var shareTargetType: String? = null
     private var eventSink: EventChannel.EventSink? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -44,8 +44,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         setIntent(intent)
-        shareTargetType = resolveShareTarget(intent)
-        eventSink?.success(shareTargetType)
+        resolveShareTarget(intent)?.let {
+            shareTargetType = it
+            eventSink?.success(it)
+        }
         super.onNewIntent(intent)
     }
 
@@ -79,15 +81,15 @@ class MainActivity : FlutterActivity() {
         ShortcutManagerCompat.setDynamicShortcuts(this, shortcuts)
     }
 
-    private fun resolveShareTarget(intent: Intent?): String {
-        if (intent == null) return "youtube_music"
-        val shortcutId = intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)
-        if (shortcutId != null) return shortcutId
-        val className = intent.component?.className ?: return "youtube_music"
+    private fun resolveShareTarget(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_SEND) return null
+        intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)?.let { return it }
+        val className = intent.component?.className ?: return null
         return when {
             className.contains("ShareToSpotify") -> "spotify"
             className.contains("ShareToTidal") -> "tidal"
-            else -> "youtube_music"
+            className.contains("ShareToYouTubeMusic") -> "youtube_music"
+            else -> null
         }
     }
 }
