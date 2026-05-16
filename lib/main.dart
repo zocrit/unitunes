@@ -135,7 +135,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     setState(() {
       _conversion = value;
       if (value is Converting) {
-        _conversionCount++;
         if (value.sourceId != null) _lastSourceId = value.sourceId;
         if (!_pulseController.isAnimating) {
           _pulseController.value = 0.0;
@@ -282,6 +281,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       return;
     }
 
+    final id = ++_conversionCount;
+    bool stale() => !mounted || id != _conversionCount;
+
     _setConversion(Converting(link: text));
 
     final source = _services.where((s) => s.detect(text)).firstOrNull;
@@ -317,7 +319,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
     try {
       final params = await source.parse(text);
-      if (!mounted) return;
+      if (stale()) return;
       if (params == null) {
         _failConversion('Could not parse ${source.displayName} link');
         return;
@@ -326,7 +328,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       _setConversion(Converting(link: text, imageUrl: params.imageUrl, sourceId: source.id));
 
       final searchResult = await target.search(params);
-      if (!mounted) return;
+      if (stale()) return;
 
       if (searchResult.results.isNotEmpty) {
         final item = searchResult.results.first;
@@ -342,12 +344,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           artist: params.artist,
         );
         await _historyService?.add(entry);
+        if (stale()) return;
         _handleResult(entry);
       } else {
         _failConversion('No results found');
       }
     } catch (e) {
-      if (!mounted) return;
+      if (stale()) return;
       _failConversion('Conversion failed');
     }
   }
@@ -429,6 +432,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     if (shouldExit) {
       SystemNavigator.pop();
     } else {
+      _conversionCount++;
       _setConversion(const Idle());
       if (_historyService != null) {
         setState(() => _recentEntries = _historyService!.load());
