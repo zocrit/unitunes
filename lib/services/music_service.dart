@@ -43,7 +43,28 @@ final _ogImage = RegExp(r'<meta\s+property="og:image"\s+content="([^"]*)"');
 typedef OgMeta = ({String? title, String? description, String? image});
 
 OgMeta ogMetaFrom(String html) => (
-  title: _ogTitle.firstMatch(html)?.group(1),
-  description: _ogDesc.firstMatch(html)?.group(1),
-  image: _ogImage.firstMatch(html)?.group(1),
+  title: _attr(_ogTitle, html),
+  description: _attr(_ogDesc, html),
+  image: _attr(_ogImage, html),
 );
+
+String? _attr(RegExp pattern, String html) {
+  final raw = pattern.firstMatch(html)?.group(1);
+  return raw == null ? null : unescapeHtml(raw);
+}
+
+final _entity = RegExp(r'&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos|nbsp);');
+
+String unescapeHtml(String text) => text.replaceAllMapped(_entity, (m) {
+  final e = m.group(1)!;
+  if (e.startsWith('#x')) return String.fromCharCode(int.parse(e.substring(2), radix: 16));
+  if (e.startsWith('#')) return String.fromCharCode(int.parse(e.substring(1)));
+  return const {
+    'amp': '&',
+    'lt': '<',
+    'gt': '>',
+    'quot': '"',
+    'apos': "'",
+    'nbsp': '\u00a0',
+  }[e]!;
+});
