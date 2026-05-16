@@ -137,12 +137,9 @@ class SpotifyService implements MusicService {
 
   Future<SearchParams?> _scrape(String url, String urlType) async {
     try {
-      final fullUrl = normalizeUrl(url);
-      final response = await http
-          .get(Uri.parse(fullUrl))
-          .timeout(const Duration(seconds: 10));
-      if (response.statusCode != 200) return null;
-      return _parseJsonLd(response.body, urlType);
+      final html = await fetchHtml(url);
+      if (html == null) return null;
+      return _parseJsonLd(html, urlType);
     } catch (e) {
       debugPrint('Spotify scrape failed: $e');
       return null;
@@ -161,7 +158,7 @@ class SpotifyService implements MusicService {
       if (name == null) return null;
 
       final description = data['description'] as String? ?? '';
-      final imageUrl = ogImageFrom(html);
+      final imageUrl = ogMetaFrom(html).image;
 
       return switch (urlType) {
         'track' => SearchParams(

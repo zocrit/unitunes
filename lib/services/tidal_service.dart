@@ -56,7 +56,26 @@ class TidalService implements MusicService {
     if (type == null) return null;
 
     try {
-      return await scrapeOgMeta(match.group(0)!, type);
+      final html = await fetchHtml(match.group(0)!);
+      if (html == null) return null;
+      final og = ogMetaFrom(html);
+      final title = og.title;
+      if (title == null) return null;
+
+      if (type == ContentType.artist) {
+        return SearchParams(artist: title, imageUrl: og.image, type: type);
+      }
+
+      final sep = title.indexOf(' - ');
+      final artist = sep == -1 ? null : title.substring(0, sep);
+      final name = sep == -1 ? title : title.substring(sep + 3);
+      return SearchParams(
+        name: type == ContentType.song ? name : null,
+        album: type == ContentType.album ? name : null,
+        artist: artist,
+        imageUrl: og.image,
+        type: type,
+      );
     } catch (e) {
       debugPrint('Tidal parse failed: $e');
       return null;

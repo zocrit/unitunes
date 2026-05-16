@@ -75,7 +75,31 @@ class YoutubeMusicService implements MusicService {
     }
 
     try {
-      return await scrapeOgMeta(url, type);
+      final html = await fetchHtml(url);
+      if (html == null) return null;
+      final og = ogMetaFrom(html);
+      final title = og.title;
+      if (title == null) return null;
+
+      return switch (type) {
+        ContentType.song => SearchParams(
+          name: title,
+          artist: og.description,
+          imageUrl: og.image,
+          type: type,
+        ),
+        ContentType.album => SearchParams(
+          album: title,
+          artist: og.description?.split('•').last.trim(),
+          imageUrl: og.image,
+          type: type,
+        ),
+        ContentType.artist => SearchParams(
+          artist: title,
+          imageUrl: og.image,
+          type: type,
+        ),
+      };
     } catch (e) {
       debugPrint('YT Music parse failed: $e');
       return null;
