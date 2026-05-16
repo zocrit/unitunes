@@ -10,10 +10,10 @@ class SpotifyService implements MusicService {
   final SpotifyApi? _spotifyApi;
 
   static final _spotifyUrlPattern = RegExp(
-    r'(?:https?://)?open\.spotify\.com/(track|artist|album)/([a-zA-Z0-9]+)',
+    r'(?:https?://)?open\.spotify\.com/(?:intl-[a-z]+(?:-[a-zA-Z]+)?/)?(track|artist|album)/([a-zA-Z0-9]+)',
   );
   static final _shortLinkPattern = RegExp(
-    r'https?://spotify\.link/[a-zA-Z0-9]+',
+    r'(?:https?://)?spotify\.link/[a-zA-Z0-9]+',
   );
   static final _jsonLdPattern = RegExp(
     r'<script\s+type="application/ld\+json">\s*(.*?)\s*</script>',
@@ -126,7 +126,7 @@ class SpotifyService implements MusicService {
 
     if (_shortLinkPattern.hasMatch(text)) {
       final shortUrl = _shortLinkPattern.firstMatch(text)!.group(0)!;
-      final resolved = await _resolveShortLink(shortUrl);
+      final resolved = await _resolveShortLink(normalizeUrl(shortUrl));
       if (resolved != null && _spotifyUrlPattern.hasMatch(resolved)) {
         return resolved;
       }
