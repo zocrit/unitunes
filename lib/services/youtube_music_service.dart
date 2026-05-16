@@ -16,7 +16,7 @@ class YoutubeMusicService implements MusicService {
     r'music\.youtube\.com/watch\?v=([a-zA-Z0-9_-]+)',
   );
   static final _browsePattern = RegExp(
-    r'music\.youtube\.com/browse/([a-zA-Z0-9_-]+)',
+    r'music\.youtube\.com/(?:browse/|playlist\?list=)([a-zA-Z0-9_-]+)',
   );
   static final _channelPattern = RegExp(
     r'music\.youtube\.com/channel/([a-zA-Z0-9_-]+)',
