@@ -246,34 +246,40 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   Future<String> _extractLink(List<SharedMediaFile> items) async {
-    // Prefer items whose path looks like a URL
     for (final item in items) {
       if (_urlPattern.hasMatch(item.path)) return item.path;
     }
-    // Check message fields for an embedded URL
     for (final item in items) {
       final msg = item.message;
-      if (msg != null) {
-        final match = _urlPattern.firstMatch(msg);
-        if (match != null) return match.group(0)!;
-      }
+      if (msg != null && _urlPattern.hasMatch(msg)) return msg;
     }
     // Some apps (e.g. Tidal) put the URL in EXTRA_TEXT but the plugin
     // discards it when EXTRA_STREAM is also present. Read it directly.
     try {
       final extraText = await _targetChannel.invokeMethod<String>('getShareText');
-      if (extraText != null) {
-        final match = _urlPattern.firstMatch(extraText);
-        if (match != null) return match.group(0)!;
-        return extraText;
-      }
+      if (extraText != null) return extraText;
     } catch (e) {
       debugPrint('extra share text failed: $e');
     }
     return items.first.path;
   }
 
-  Future<void> _convertLink(String text) async {
+  static String _cleanLink(String text) {
+    final raw = _urlPattern.firstMatch(text)?.group(0);
+    if (raw == null) return text.trim();
+    final uri = Uri.tryParse(raw);
+    if (uri == null || !uri.queryParameters.containsKey('si')) return raw;
+    final params = Map.of(uri.queryParameters)..remove('si');
+    return Uri(
+      scheme: uri.scheme,
+      host: uri.host,
+      path: uri.path,
+      queryParameters: params.isEmpty ? null : params,
+    ).toString();
+  }
+
+  Future<void> _convertLink(String shared) async {
+    final text = _cleanLink(shared);
     _lastSourceId = null;
     if (!_servicesReady.isCompleted) {
       _pendingLink = text;
