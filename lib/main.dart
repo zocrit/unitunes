@@ -592,13 +592,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    if (_useMinimalOverlay) {
-      return PopScope(
-        canPop: false,
-        child: _buildOverlay(),
-      );
-    }
-
     final colorScheme = Theme.of(context).colorScheme;
     final inputRadius = BorderRadius.circular(12);
 
@@ -607,7 +600,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _exitOrReset();
       },
-      child: Scaffold(
+      child: _useMinimalOverlay ? _buildOverlay() : Scaffold(
         appBar: AppBar(
           centerTitle: true,
           title: const Text('UniTunes'),
