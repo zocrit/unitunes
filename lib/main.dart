@@ -402,13 +402,16 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   Future<void> _copyAndFinish(String url) async {
-    Clipboard.setData(ClipboardData(text: url));
-    if (_useMinimalOverlay) {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (!mounted) return;
+    if (_launchedFromShare) {
       Fluttertoast.showToast(msg: 'Link copied to clipboard');
-      _setConversion(const Idle());
-      await Future.delayed(const Duration(milliseconds: 600));
-      if (!mounted) return;
-    } else if (mounted) {
+      if (_useMinimalOverlay) {
+        _setConversion(const Idle());
+        await Future.delayed(const Duration(milliseconds: 600));
+        if (!mounted) return;
+      }
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Link copied to clipboard')),
       );
