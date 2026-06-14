@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -16,11 +15,8 @@ class TidalService implements MusicService {
     'TIDAL_TOKEN',
     defaultValue: '',
   );
-  static final _countryCode = () {
-    final parts = Platform.localeName.split('_');
-    if (parts.length < 2) return 'US';
-    return parts[1].split('.').first.toUpperCase();
-  }();
+  static final _countryCode =
+      PlatformDispatcher.instance.locale.countryCode ?? 'US';
 
   static const _searchTypes = {
     ContentType.song: 'tracks',

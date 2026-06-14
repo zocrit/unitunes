@@ -14,10 +14,16 @@ class HistoryService {
   List<HistoryEntry> load() {
     final raw = _prefs.getString(_key);
     if (raw == null) return [];
-    final list = jsonDecode(raw) as List;
+    final List list;
+    try {
+      list = jsonDecode(raw) as List;
+    } catch (e) {
+      debugPrint('history blob unreadable, starting fresh: $e');
+      return [];
+    }
     return [
-      for (final item in list.cast<Map<String, dynamic>>())
-        ?_tryParse(item),
+      for (final item in list)
+        if (item is Map<String, dynamic>) ?_tryParse(item),
     ];
   }
 
