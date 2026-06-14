@@ -20,6 +20,8 @@ class SpotifyService implements MusicService {
     dotAll: true,
   );
 
+  static const _timeout = Duration(seconds: 10);
+
   SpotifyService([this._spotifyApi]);
 
   static Future<SpotifyService> create(
@@ -93,8 +95,10 @@ class SpotifyService implements MusicService {
       ContentType.artist => (SearchType.artist, 'artist'),
     };
 
-    final pages =
-        await _spotifyApi!.search.get(query, types: [searchType]).first();
+    final pages = await _spotifyApi!.search
+        .get(query, types: [searchType])
+        .first()
+        .timeout(_timeout);
     final items = pages.first.items;
     if (items == null || items.isEmpty) return null;
 
@@ -193,7 +197,7 @@ class SpotifyService implements MusicService {
   Future<SearchParams?> _apiLookup(String id, String urlType) async {
     switch (urlType) {
       case 'track':
-        final track = await _spotifyApi!.tracks.get(id);
+        final track = await _spotifyApi!.tracks.get(id).timeout(_timeout);
         return SearchParams(
           name: track.name,
           album: track.album?.name,
@@ -202,14 +206,14 @@ class SpotifyService implements MusicService {
           type: ContentType.song,
         );
       case 'artist':
-        final artist = await _spotifyApi!.artists.get(id);
+        final artist = await _spotifyApi!.artists.get(id).timeout(_timeout);
         return SearchParams(
           artist: artist.name,
           imageUrl: artist.images?.firstOrNull?.url,
           type: ContentType.artist,
         );
       case 'album':
-        final album = await _spotifyApi!.albums.get(id);
+        final album = await _spotifyApi!.albums.get(id).timeout(_timeout);
         return SearchParams(
           album: album.name,
           artist: album.artists?.firstOrNull?.name,
@@ -226,9 +230,7 @@ class SpotifyService implements MusicService {
     for (var i = 0; i < 10; i++) {
       final request = http.Request('GET', Uri.parse(current))
         ..followRedirects = false;
-      final response = await request.send().timeout(
-        const Duration(seconds: 10),
-      );
+      final response = await request.send().timeout(_timeout);
       final location = response.headers['location'];
       if (location == null) return null;
       final next = Uri.parse(current).resolve(location).toString();
