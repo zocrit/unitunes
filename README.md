@@ -6,7 +6,7 @@ Share a link from any of the three services and get a converted link for whichev
 
 ## Requirements
 
-- Flutter SDK (3.7+)
+- Flutter SDK with Dart 3.11+
 - API keys for each service you want to search against
 
 ## Running
@@ -21,7 +21,7 @@ flutter run \
   --dart-define=SPOTIFY_CLIENT_SECRET=your_secret
 ```
 
-YT Music and Tidal use the public keys baked into their own web apps — grab them from browser dev tools on music.youtube.com and listen.tidal.com. Spotify credentials come from the [developer dashboard](https://developer.spotify.com/dashboard).
+YT Music and Tidal use the public keys baked into their own web apps. Grab them from browser dev tools on music.youtube.com and listen.tidal.com. Spotify credentials come from the [developer dashboard](https://developer.spotify.com/dashboard).
 
 Skip a key and that service's search won't work. The rest still does.
 
@@ -29,7 +29,7 @@ Skip a key and that service's search won't work. The rest still does.
 
 When you share a music link to UniTunes, Android shows three share targets (one per platform). The app figures out which service the link is from, scrapes track/artist/album info from the page, and searches the target service.
 
-Spotify links are parsed from JSON-LD metadata on the page, or via the Spotify API if credentials are configured. YouTube Music and Tidal links use OpenGraph meta tags. On the search side, YouTube Music goes through the InnerTube API, Spotify uses its API when available, and Tidal just builds a search URL since there's no public API worth dealing with.
+Spotify links are parsed from JSON-LD metadata on the page, or via the Spotify API if credentials are configured. YouTube Music and Tidal links use OpenGraph meta tags. On the search side, YouTube Music goes through the InnerTube API, Spotify uses its Web API, and Tidal uses the v1 API with the token from its web player.
 
 ## Platform support
 
