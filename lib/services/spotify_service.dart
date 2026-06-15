@@ -73,21 +73,13 @@ class SpotifyService implements MusicService {
 
   @override
   Future<SearchResult> search(SearchParams params) async {
-    if (_spotifyApi != null) {
-      final result = await _apiSearch(params);
-      if (result != null) return result;
+    final api = _spotifyApi;
+    if (api == null) {
+      debugPrint('Spotify search: no credentials');
+      return SearchResult(results: []);
     }
-
-    final encoded = Uri.encodeComponent(params.query);
-    final url = 'https://open.spotify.com/search/$encoded';
-    return SearchResult(
-      results: [SearchResultItem(url: url, title: params.query)],
-    );
-  }
-
-  Future<SearchResult?> _apiSearch(SearchParams params) async {
     final query = params.query;
-    if (query.isEmpty) return null;
+    if (query.isEmpty) return SearchResult(results: []);
 
     final (searchType, urlSegment) = switch (params.type) {
       ContentType.song => (SearchType.track, 'track'),
@@ -95,21 +87,20 @@ class SpotifyService implements MusicService {
       ContentType.artist => (SearchType.artist, 'artist'),
     };
 
-    final pages = await _spotifyApi!.search
+    final pages = await api.search
         .get(query, types: [searchType])
         .first()
         .timeout(_timeout);
     final items = pages.first.items;
-    if (items == null || items.isEmpty) return null;
+    if (items == null || items.isEmpty) return SearchResult(results: []);
 
-    final first = items.first;
-    final (id, name) = switch (first) {
+    final (id, name) = switch (items.first) {
       Track t => (t.id, t.name),
       AlbumSimple a => (a.id, a.name),
       Artist a => (a.id, a.name),
       _ => (null, null),
     };
-    if (id == null) return null;
+    if (id == null) return SearchResult(results: []);
 
     return SearchResult(
       results: [
