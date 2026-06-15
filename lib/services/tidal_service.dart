@@ -18,12 +18,6 @@ class TidalService implements MusicService {
   static final _countryCode =
       PlatformDispatcher.instance.locale.countryCode ?? 'US';
 
-  static const _searchTypes = {
-    ContentType.song: 'tracks',
-    ContentType.album: 'albums',
-    ContentType.artist: 'artists',
-  };
-
   @override
   String get id => 'tidal';
 
@@ -80,7 +74,11 @@ class TidalService implements MusicService {
       return SearchResult(results: []);
     }
 
-    final searchType = _searchTypes[params.type] ?? 'tracks';
+    final searchType = switch (params.type) {
+      ContentType.song => 'tracks',
+      ContentType.album => 'albums',
+      ContentType.artist => 'artists',
+    };
 
     final uri = Uri.parse('$_apiBase/search/$searchType').replace(
       queryParameters: {

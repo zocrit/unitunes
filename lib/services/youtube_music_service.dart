@@ -35,12 +35,6 @@ class YoutubeMusicService implements MusicService {
     return '1.$date.01.00';
   }
 
-  static const _filters = {
-    ContentType.album: 'EgWKAQIYAWoKEAoQAxAEEAkQBQ%3D%3D',
-    ContentType.artist: 'EgWKAQIgAWoKEAoQAxAEEAkQBQ%3D%3D',
-    ContentType.song: 'EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D',
-  };
-
   @override
   String get id => 'youtube_music';
 
@@ -122,7 +116,11 @@ class YoutubeMusicService implements MusicService {
           },
         },
         'query': params.query,
-        'params': _filters[params.type],
+        'params': switch (params.type) {
+          ContentType.song => 'EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D',
+          ContentType.album => 'EgWKAQIYAWoKEAoQAxAEEAkQBQ%3D%3D',
+          ContentType.artist => 'EgWKAQIgAWoKEAoQAxAEEAkQBQ%3D%3D',
+        },
       }),
     ).timeout(const Duration(seconds: 10));
 
