@@ -226,18 +226,23 @@ class SpotifyService implements MusicService {
   }
 
   static Future<String?> _resolveShortLink(String url) async {
-    var current = url;
-    for (var i = 0; i < 10; i++) {
-      final request = http.Request('GET', Uri.parse(current))
-        ..followRedirects = false;
-      final response = await request.send().timeout(_timeout);
-      final location = response.headers['location'];
-      if (location == null) return null;
-      final next = Uri.parse(current).resolve(location).toString();
-      if (_spotifyUrlPattern.hasMatch(next)) return next;
-      current = next;
+    final client = http.Client();
+    try {
+      var current = url;
+      for (var i = 0; i < 10; i++) {
+        final request = http.Request('GET', Uri.parse(current))
+          ..followRedirects = false;
+        final response = await client.send(request).timeout(_timeout);
+        final location = response.headers['location'];
+        if (location == null) return null;
+        final next = Uri.parse(current).resolve(location).toString();
+        if (_spotifyUrlPattern.hasMatch(next)) return next;
+        current = next;
+      }
+      debugPrint('Spotify short link: too many redirects');
+      return null;
+    } finally {
+      client.close();
     }
-    debugPrint('Spotify short link: too many redirects');
-    return null;
   }
 }

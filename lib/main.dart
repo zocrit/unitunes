@@ -166,7 +166,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       debugPrint('initial share failed: $e');
       if (mounted) _setError("Couldn't read shared link");
     });
-    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(_handleSharedItems);
+    _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
+      _handleSharedItems,
+      onError: (e) {
+        debugPrint('share stream failed: $e');
+        if (mounted) _setError("Couldn't read shared link");
+      },
+    );
   }
 
   Future<void> _fetchShareTarget() async {
