@@ -35,7 +35,7 @@
         <activity-alias
             android:name=".ShareToYouTubeMusic"
             android:targetActivity=".MainActivity"
-            android:label="YouTube Music"
+            android:label="@string/share_youtube_music"
             android:icon="@mipmap/ic_launcher"
             android:enabled="true"
             android:exported="true">
@@ -52,7 +52,7 @@
         <activity-alias
             android:name=".ShareToTidal"
             android:targetActivity=".MainActivity"
-            android:label="Tidal"
+            android:label="@string/share_tidal"
             android:icon="@mipmap/ic_launcher"
             android:enabled="true"
             android:exported="true">
@@ -69,7 +69,7 @@
         <activity-alias
             android:name=".ShareToSpotify"
             android:targetActivity=".MainActivity"
-            android:label="Spotify"
+            android:label="@string/share_spotify"
             android:icon="@mipmap/ic_launcher"
             android:enabled="true"
             android:exported="true">

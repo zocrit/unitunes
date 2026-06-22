@@ -11,8 +11,18 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
-    private val CHANNEL = "io.github.zocrit.unitunes/share_target"
-    private val EVENT_CHANNEL = "io.github.zocrit.unitunes/share_target_events"
+    private companion object {
+        const val CHANNEL = "io.github.zocrit.unitunes/share_target"
+        const val EVENT_CHANNEL = "io.github.zocrit.unitunes/share_target_events"
+        const val SHORTCUT_CATEGORY = "io.github.zocrit.unitunes.category.MUSIC_SHARE"
+
+        val TARGETS = listOf(
+            Triple("youtube_music", "ShareToYouTubeMusic", R.string.share_youtube_music),
+            Triple("tidal", "ShareToTidal", R.string.share_tidal),
+            Triple("spotify", "ShareToSpotify", R.string.share_spotify),
+        )
+    }
+
     private var shareTargetType: String? = null
     private var eventSink: EventChannel.EventSink? = null
 
@@ -52,29 +62,17 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun publishSharingShortcuts() {
-        val categories = setOf("io.github.zocrit.unitunes.category.MUSIC_SHARE")
         val icon = IconCompat.createWithResource(this, R.mipmap.ic_launcher)
 
-        data class Target(val id: String, val labelRes: Int)
-
-        val targets = listOf(
-            Target("youtube_music", R.string.share_youtube_music),
-            Target("tidal", R.string.share_tidal),
-            Target("spotify", R.string.share_spotify),
-        )
-
-        val shortcuts = targets.map { target ->
-            val person = Person.Builder()
-                .setName(getString(target.labelRes))
-                .setBot(true)
-                .build()
-            ShortcutInfoCompat.Builder(this, target.id)
-                .setShortLabel(getString(target.labelRes))
+        val shortcuts = TARGETS.map { (id, _, labelRes) ->
+            val label = getString(labelRes)
+            ShortcutInfoCompat.Builder(this, id)
+                .setShortLabel(label)
                 .setIcon(icon)
                 .setIntent(Intent(Intent.ACTION_SEND).apply { type = "text/plain" })
                 .setLongLived(true)
-                .setCategories(categories)
-                .setPerson(person)
+                .setCategories(setOf(SHORTCUT_CATEGORY))
+                .setPerson(Person.Builder().setName(label).setBot(true).build())
                 .build()
         }
 
@@ -85,11 +83,6 @@ class MainActivity : FlutterActivity() {
         if (intent?.action != Intent.ACTION_SEND) return null
         intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)?.let { return it }
         val className = intent.component?.className ?: return null
-        return when {
-            className.contains("ShareToSpotify") -> "spotify"
-            className.contains("ShareToTidal") -> "tidal"
-            className.contains("ShareToYouTubeMusic") -> "youtube_music"
-            else -> null
-        }
+        return TARGETS.firstOrNull { (_, alias, _) -> className.endsWith(alias) }?.first
     }
 }
