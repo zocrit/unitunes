@@ -96,10 +96,10 @@ class YoutubeMusicService implements MusicService {
   }
 
   @override
-  Future<SearchResult> search(SearchParams params) async {
+  Future<SearchResult?> search(SearchParams params) async {
     if (_apiKey.isEmpty) {
       debugPrint('YT Music search: no key');
-      return SearchResult(results: []);
+      return null;
     }
 
     final response = await http.post(
@@ -128,32 +128,26 @@ class YoutubeMusicService implements MusicService {
       throw http.ClientException('YT Music search: status ${response.statusCode}');
     }
 
-    return _parseResults(jsonDecode(response.body), params.type);
+    return _firstResult(jsonDecode(response.body), params.type);
   }
 
-  SearchResult _parseResults(Map<String, dynamic> data, ContentType type) {
-    final results = <SearchResultItem>[];
-
+  SearchResult? _firstResult(Map<String, dynamic> data, ContentType type) {
     final contents =
         data['contents']?['tabbedSearchResultsRenderer']?['tabs']?[0]?['tabRenderer']?['content']?['sectionListRenderer']?['contents'];
-    if (contents == null) return SearchResult(results: []);
+    if (contents == null) return null;
 
     for (final section in contents) {
       final shelf = section['musicShelfRenderer'];
       if (shelf == null) continue;
-
       for (final item in shelf['contents'] ?? []) {
         final parsed = _parseItem(item, type);
-        if (parsed != null) results.add(parsed);
-        if (results.length >= 10) break;
+        if (parsed != null) return parsed;
       }
-      if (results.length >= 10) break;
     }
-
-    return SearchResult(results: results);
+    return null;
   }
 
-  SearchResultItem? _parseItem(Map<String, dynamic> item, ContentType type) {
+  SearchResult? _parseItem(Map<String, dynamic> item, ContentType type) {
     final renderer = item['musicResponsiveListItemRenderer'];
     if (renderer == null) return null;
 
@@ -179,6 +173,6 @@ class YoutubeMusicService implements MusicService {
             as String?;
 
     if (url == null || title == null) return null;
-    return SearchResultItem(url: url, title: title);
+    return SearchResult(url: url, title: title);
   }
 }

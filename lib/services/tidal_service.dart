@@ -68,22 +68,22 @@ class TidalService implements MusicService {
   }
 
   @override
-  Future<SearchResult> search(SearchParams params) async {
+  Future<SearchResult?> search(SearchParams params) async {
     if (_token.isEmpty) {
       debugPrint('Tidal search: no key');
-      return SearchResult(results: []);
+      return null;
     }
 
-    final searchType = switch (params.type) {
-      ContentType.song => 'tracks',
-      ContentType.album => 'albums',
-      ContentType.artist => 'artists',
+    final (segment, titleKey) = switch (params.type) {
+      ContentType.song => ('track', 'title'),
+      ContentType.album => ('album', 'title'),
+      ContentType.artist => ('artist', 'name'),
     };
 
-    final uri = Uri.parse('$_apiBase/search/$searchType').replace(
+    final uri = Uri.parse('$_apiBase/search/${segment}s').replace(
       queryParameters: {
         'query': params.query,
-        'limit': '10',
+        'limit': '1',
         'countryCode': _countryCode,
       },
     );
@@ -96,38 +96,11 @@ class TidalService implements MusicService {
       throw http.ClientException('Tidal search: status ${response.statusCode}');
     }
 
-    return _parseResults(jsonDecode(response.body), params.type);
-  }
-
-  SearchResult _parseResults(Map<String, dynamic> data, ContentType type) {
-    final items = data['items'] as List? ?? [];
-    final results = <SearchResultItem>[];
-
-    for (final item in items) {
-      final id = item['id'];
-      if (id == null) continue;
-
-      final (url, title) = switch (type) {
-        ContentType.song => (
-          'https://tidal.com/browse/track/$id',
-          item['title'] as String? ?? '',
-        ),
-        ContentType.album => (
-          'https://tidal.com/browse/album/$id',
-          item['title'] as String? ?? '',
-        ),
-        ContentType.artist => (
-          'https://tidal.com/browse/artist/$id',
-          item['name'] as String? ?? '',
-        ),
-      };
-
-      if (title.isNotEmpty) {
-        results.add(SearchResultItem(url: url, title: title));
-      }
-      if (results.length >= 10) break;
-    }
-
-    return SearchResult(results: results);
+    final items = jsonDecode(response.body)['items'] as List? ?? [];
+    final item = items.firstOrNull;
+    final id = item?['id'];
+    final title = item?[titleKey] as String?;
+    if (id == null || title == null || title.isEmpty) return null;
+    return SearchResult(url: 'https://tidal.com/browse/$segment/$id', title: title);
   }
 }

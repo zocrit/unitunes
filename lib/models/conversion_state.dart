@@ -9,10 +9,9 @@ class Idle extends ConversionState {
 }
 
 class Converting extends ConversionState {
-  final String link;
   final String? imageUrl;
   final String? sourceId;
-  const Converting({required this.link, this.imageUrl, this.sourceId});
+  const Converting({this.imageUrl, this.sourceId});
 }
 
 class Converted extends ConversionState {

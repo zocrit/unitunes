@@ -289,14 +289,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _lastSourceId = null;
     if (!_servicesReady.isCompleted) {
       _pendingLink = text;
-      _setConversion(Converting(link: text));
+      _setConversion(const Converting());
       return;
     }
 
     final id = ++_conversionCount;
     bool stale() => !mounted || id != _conversionCount;
 
-    _setConversion(Converting(link: text));
+    _setConversion(const Converting());
 
     final source = _services.where((s) => s.detect(text)).firstOrNull;
     if (source == null) {
@@ -315,7 +315,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       return;
     }
 
-    _setConversion(Converting(link: text, sourceId: source.id));
+    _setConversion(Converting(sourceId: source.id));
 
     final cached =
         _recentEntries
@@ -337,20 +337,18 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         return;
       }
 
-      _setConversion(Converting(link: text, imageUrl: params.imageUrl, sourceId: source.id));
+      _setConversion(Converting(imageUrl: params.imageUrl, sourceId: source.id));
 
-      final searchResult = await target.search(params);
+      final match = await target.search(params);
       if (stale()) return;
 
-      if (searchResult.results.isNotEmpty) {
-        final item = searchResult.results.first;
+      if (match != null) {
         final entry = HistoryEntry(
-          title: item.title,
+          title: match.title,
           sourceUrl: text,
-          targetUrl: item.url,
+          targetUrl: match.url,
           sourceId: source.id,
           targetId: target.id,
-          type: params.type,
           timestamp: DateTime.now(),
           imageUrl: params.imageUrl,
           artist: params.artist,

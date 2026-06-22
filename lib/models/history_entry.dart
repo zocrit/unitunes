@@ -1,5 +1,3 @@
-import 'search_models.dart';
-
 class HistoryEntry {
   static const _monthAbbr = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -11,7 +9,6 @@ class HistoryEntry {
   final String targetUrl;
   final String sourceId;
   final String targetId;
-  final ContentType type;
   final DateTime timestamp;
   final String? imageUrl;
   final String? artist;
@@ -22,7 +19,6 @@ class HistoryEntry {
     required this.targetUrl,
     required this.sourceId,
     required this.targetId,
-    required this.type,
     required this.timestamp,
     this.imageUrl,
     this.artist,
@@ -34,7 +30,6 @@ class HistoryEntry {
     'targetUrl': targetUrl,
     'sourceId': sourceId,
     'targetId': targetId,
-    'type': type.name,
     'timestamp': timestamp.toIso8601String(),
     if (imageUrl != null) 'imageUrl': imageUrl,
     if (artist != null) 'artist': artist,
@@ -55,7 +50,6 @@ class HistoryEntry {
     targetUrl: json['targetUrl'] as String,
     sourceId: json['sourceId'] as String,
     targetId: json['targetId'] as String,
-    type: ContentType.values.byName(json['type'] as String),
     timestamp: DateTime.parse(json['timestamp'] as String),
     imageUrl: json['imageUrl'] as String?,
     artist: json['artist'] as String?,

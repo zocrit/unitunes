@@ -72,14 +72,14 @@ class SpotifyService implements MusicService {
   }
 
   @override
-  Future<SearchResult> search(SearchParams params) async {
+  Future<SearchResult?> search(SearchParams params) async {
     final api = _spotifyApi;
     if (api == null) {
       debugPrint('Spotify search: no credentials');
-      return SearchResult(results: []);
+      return null;
     }
     final query = params.query;
-    if (query.isEmpty) return SearchResult(results: []);
+    if (query.isEmpty) return null;
 
     final (searchType, urlSegment) = switch (params.type) {
       ContentType.song => (SearchType.track, 'track'),
@@ -92,7 +92,7 @@ class SpotifyService implements MusicService {
         .first()
         .timeout(_timeout);
     final items = pages.first.items;
-    if (items == null || items.isEmpty) return SearchResult(results: []);
+    if (items == null || items.isEmpty) return null;
 
     final (id, name) = switch (items.first) {
       Track t => (t.id, t.name),
@@ -100,15 +100,11 @@ class SpotifyService implements MusicService {
       Artist a => (a.id, a.name),
       _ => (null, null),
     };
-    if (id == null) return SearchResult(results: []);
+    if (id == null) return null;
 
     return SearchResult(
-      results: [
-        SearchResultItem(
-          url: 'https://open.spotify.com/$urlSegment/$id',
-          title: name ?? query,
-        ),
-      ],
+      url: 'https://open.spotify.com/$urlSegment/$id',
+      title: name ?? query,
     );
   }
 

@@ -9,7 +9,7 @@ abstract class MusicService {
 
   bool detect(String text);
   Future<SearchParams?> parse(String text);
-  Future<SearchResult> search(SearchParams params);
+  Future<SearchResult?> search(SearchParams params);
 }
 
 extension MusicServiceLookup on List<MusicService> {

@@ -26,14 +26,8 @@ class SearchParams {
 }
 
 class SearchResult {
-  final List<SearchResultItem> results;
-
-  SearchResult({required this.results});
-}
-
-class SearchResultItem {
   final String url;
   final String title;
 
-  SearchResultItem({required this.url, required this.title});
+  SearchResult({required this.url, required this.title});
 }
