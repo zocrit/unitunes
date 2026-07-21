@@ -22,16 +22,11 @@ class SpotifyService implements MusicService {
 
   static const _timeout = Duration(seconds: 10);
 
-  SpotifyService([this._spotifyApi]);
-
-  static Future<SpotifyService> create(
-    String clientId,
-    String clientSecret,
-  ) async {
-    final credentials = SpotifyApiCredentials(clientId, clientSecret);
-    final spotifyApi = SpotifyApi(credentials);
-    return SpotifyService(spotifyApi);
-  }
+  SpotifyService({String clientId = '', String clientSecret = ''})
+    : _spotifyApi =
+          clientId.isEmpty || clientSecret.isEmpty
+              ? null
+              : SpotifyApi(SpotifyApiCredentials(clientId, clientSecret));
 
   @override
   String get id => 'spotify';

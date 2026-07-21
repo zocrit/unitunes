@@ -200,28 +200,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _shareTargetType = prefs.getString(kDefaultTargetKey) ?? _shareTargetType;
     await _fetchShareTarget();
 
-    const clientId = String.fromEnvironment(
-      'SPOTIFY_CLIENT_ID',
-      defaultValue: '',
-    );
-    const clientSecret = String.fromEnvironment(
-      'SPOTIFY_CLIENT_SECRET',
-      defaultValue: '',
-    );
-
-    SpotifyService spotifyService;
-    if (clientId.isNotEmpty && clientSecret.isNotEmpty) {
-      try {
-        spotifyService = await SpotifyService.create(clientId, clientSecret);
-      } catch (e) {
-        debugPrint('Failed to init Spotify with API, using scraping only: $e');
-        spotifyService = SpotifyService();
-      }
-    } else {
-      spotifyService = SpotifyService();
-    }
-
-    _services = [spotifyService, YoutubeMusicService(), TidalService()];
+    _services = [
+      SpotifyService(
+        clientId: const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
+        clientSecret: const String.fromEnvironment('SPOTIFY_CLIENT_SECRET'),
+      ),
+      YoutubeMusicService(),
+      TidalService(),
+    ];
 
     _servicesReady.complete();
     final historyService = HistoryService(prefs);
