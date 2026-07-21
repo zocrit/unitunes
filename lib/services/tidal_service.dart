@@ -37,14 +37,7 @@ class TidalService implements MusicService {
     final match = _tidalUrlPattern.firstMatch(text);
     if (match == null) return null;
 
-    final type = switch (match.group(1)!) {
-      'track' => ContentType.song,
-      'album' => ContentType.album,
-      'artist' => ContentType.artist,
-      _ => null,
-    };
-    if (type == null) return null;
-
+    final type = ContentType.fromSegment(match.group(1)!);
     final html = await fetchHtml(match.group(0)!);
     if (html == null) return null;
     final og = ogMetaFrom(html);
@@ -74,11 +67,8 @@ class TidalService implements MusicService {
       return null;
     }
 
-    final (segment, titleKey) = switch (params.type) {
-      ContentType.song => ('track', 'title'),
-      ContentType.album => ('album', 'title'),
-      ContentType.artist => ('artist', 'name'),
-    };
+    final segment = params.type.urlSegment;
+    final titleKey = params.type == ContentType.artist ? 'name' : 'title';
 
     final uri = Uri.parse('$_apiBase/search/${segment}s').replace(
       queryParameters: {

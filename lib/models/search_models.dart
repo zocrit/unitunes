@@ -1,4 +1,14 @@
-enum ContentType { song, artist, album }
+enum ContentType {
+  song('track'),
+  artist('artist'),
+  album('album');
+
+  final String urlSegment;
+  const ContentType(this.urlSegment);
+
+  static ContentType fromSegment(String segment) =>
+      values.firstWhere((t) => t.urlSegment == segment);
+}
 
 class SearchParams {
   final String? name;

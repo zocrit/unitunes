@@ -51,19 +51,14 @@ class SpotifyService implements MusicService {
     final match = _spotifyUrlPattern.firstMatch(resolved);
     if (match == null) return null;
 
-    final urlType = match.group(1)!;
+    final type = ContentType.fromSegment(match.group(1)!);
     final id = match.group(2)!;
-    final fullUrl = match.group(0)!;
 
-    final scraped = await _scrape(fullUrl, urlType);
+    final html = await fetchHtml(match.group(0)!);
+    final scraped = html == null ? null : _parseJsonLd(html, type);
     if (scraped != null) return scraped;
 
-    if (_spotifyApi != null) {
-      final apiResult = await _apiLookup(id, urlType);
-      if (apiResult != null) return apiResult;
-    }
-
-    return null;
+    return _spotifyApi == null ? null : _apiLookup(id, type);
   }
 
   @override
@@ -76,10 +71,10 @@ class SpotifyService implements MusicService {
     final query = params.query;
     if (query.isEmpty) return null;
 
-    final (searchType, urlSegment) = switch (params.type) {
-      ContentType.song => (SearchType.track, 'track'),
-      ContentType.album => (SearchType.album, 'album'),
-      ContentType.artist => (SearchType.artist, 'artist'),
+    final searchType = switch (params.type) {
+      ContentType.song => SearchType.track,
+      ContentType.album => SearchType.album,
+      ContentType.artist => SearchType.artist,
     };
 
     final pages = await api.search
@@ -98,7 +93,7 @@ class SpotifyService implements MusicService {
     if (id == null) return null;
 
     return SearchResult(
-      url: 'https://open.spotify.com/$urlSegment/$id',
+      url: 'https://open.spotify.com/${params.type.urlSegment}/$id',
       title: name ?? query,
     );
   }
@@ -117,13 +112,7 @@ class SpotifyService implements MusicService {
     return null;
   }
 
-  Future<SearchParams?> _scrape(String url, String urlType) async {
-    final html = await fetchHtml(url);
-    if (html == null) return null;
-    return _parseJsonLd(html, urlType);
-  }
-
-  SearchParams? _parseJsonLd(String html, String urlType) {
+  SearchParams? _parseJsonLd(String html, ContentType type) {
     final match = _jsonLdPattern.firstMatch(html);
     if (match == null) return null;
 
@@ -137,25 +126,24 @@ class SpotifyService implements MusicService {
       final description = data['description'] as String? ?? '';
       final imageUrl = ogMetaFrom(html).image;
 
-      return switch (urlType) {
-        'track' => SearchParams(
+      return switch (type) {
+        ContentType.song => SearchParams(
           name: name,
           artist: _extractArtistFromDescription(description, afterIndex: 0),
           imageUrl: imageUrl,
-          type: ContentType.song,
+          type: type,
         ),
-        'album' => SearchParams(
+        ContentType.album => SearchParams(
           album: name,
           artist: _extractArtistFromDescription(description, afterIndex: 1),
           imageUrl: imageUrl,
-          type: ContentType.album,
+          type: type,
         ),
-        'artist' => SearchParams(
+        ContentType.artist => SearchParams(
           artist: name,
           imageUrl: imageUrl,
-          type: ContentType.artist,
+          type: type,
         ),
-        _ => null,
       };
     } catch (e) {
       debugPrint('Failed to parse Spotify JSON-LD: $e');
@@ -176,9 +164,9 @@ class SpotifyService implements MusicService {
     return null;
   }
 
-  Future<SearchParams?> _apiLookup(String id, String urlType) async {
-    switch (urlType) {
-      case 'track':
+  Future<SearchParams> _apiLookup(String id, ContentType type) async {
+    switch (type) {
+      case ContentType.song:
         final track = await _spotifyApi!.tracks.get(id).timeout(_timeout);
         return SearchParams(
           name: track.name,
@@ -187,14 +175,14 @@ class SpotifyService implements MusicService {
           imageUrl: track.album?.images?.firstOrNull?.url,
           type: ContentType.song,
         );
-      case 'artist':
+      case ContentType.artist:
         final artist = await _spotifyApi!.artists.get(id).timeout(_timeout);
         return SearchParams(
           artist: artist.name,
           imageUrl: artist.images?.firstOrNull?.url,
           type: ContentType.artist,
         );
-      case 'album':
+      case ContentType.album:
         final album = await _spotifyApi!.albums.get(id).timeout(_timeout);
         return SearchParams(
           album: album.name,
@@ -202,8 +190,6 @@ class SpotifyService implements MusicService {
           imageUrl: album.images?.firstOrNull?.url,
           type: ContentType.album,
         );
-      default:
-        return null;
     }
   }
 
