@@ -11,10 +11,7 @@ class TidalService implements MusicService {
   );
 
   static const _apiBase = 'https://api.tidal.com/v1';
-  static const _token = String.fromEnvironment(
-    'TIDAL_TOKEN',
-    defaultValue: '',
-  );
+  static const _token = String.fromEnvironment('TIDAL_TOKEN');
   static final _countryCode =
       PlatformDispatcher.instance.locale.countryCode ?? 'US';
 

@@ -11,7 +11,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
   receive_sharing_intent: ^1.8.1
   http: ^1.2.0
   spotify: ^0.16.0

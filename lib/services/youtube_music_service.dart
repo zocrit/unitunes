@@ -7,10 +7,7 @@ import 'music_service.dart';
 
 class YoutubeMusicService implements MusicService {
   static const _searchUrl = 'https://music.youtube.com/youtubei/v1/search';
-  static const _apiKey = String.fromEnvironment(
-    'YOUTUBE_MUSIC_API_KEY',
-    defaultValue: '',
-  );
+  static const _apiKey = String.fromEnvironment('YOUTUBE_MUSIC_API_KEY');
 
   static final _watchPattern = RegExp(
     r'music\.youtube\.com/watch\?v=([a-zA-Z0-9_-]+)',

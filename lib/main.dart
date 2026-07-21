@@ -851,12 +851,7 @@ class _SmilePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const style = TextStyle(
-      fontFamily: 'Helvetica',
-      color: Colors.white70,
-      fontSize: 14,
-      fontWeight: FontWeight.normal,
-    );
+    const style = TextStyle(color: Colors.white70, fontSize: 14);
 
     const spacing = 1.5;
 

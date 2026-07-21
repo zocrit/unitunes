@@ -43,7 +43,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _themeMode = widget.themeMode;
   }
 
-  String get _themeModeLabel => _themeLabels[_themeMode] ?? 'System default';
+  String get _themeModeLabel => _themeLabels[_themeMode]!;
 
   Future<void> _showThemeDialog() async {
     final result = await showDialog<ThemeMode>(
