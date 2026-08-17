@@ -112,7 +112,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   final _pasteController = TextEditingController();
   final _servicesReady = Completer<void>();
-  String? _pendingLink;
   String? _lastSharedLink;
 
   late final AnimationController _pulseController;
@@ -209,19 +208,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       TidalService(),
     ];
 
-    _servicesReady.complete();
     final historyService = HistoryService(prefs);
     if (!mounted) return;
     setState(() {
       _historyService = historyService;
       _recentEntries = historyService.load();
     });
-
-    if (_pendingLink != null) {
-      final link = _pendingLink!;
-      _pendingLink = null;
-      _convertLink(link);
-    }
+    _servicesReady.complete();
   }
 
   static final _urlPattern = RegExp(r'https?://\S+');
@@ -273,16 +266,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   Future<void> _convertLink(String shared) async {
     final text = _cleanLink(shared);
     _lastSourceId = null;
-    if (!_servicesReady.isCompleted) {
-      _pendingLink = text;
-      _setConversion(const Converting());
-      return;
-    }
 
     final id = ++_conversionCount;
     bool stale() => !mounted || id != _conversionCount;
 
     _setConversion(const Converting());
+    await _servicesReady.future;
+    if (stale()) return;
 
     final source = _services.where((s) => s.detect(text)).firstOrNull;
     if (source == null) {
