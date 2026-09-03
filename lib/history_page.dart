@@ -34,6 +34,13 @@ void showEntryActionSheet(
   required VoidCallback onOpen,
   required VoidCallback onShowDetails,
 }) {
+  final actions = [
+    (Icons.copy, 'Copy link', onCopy),
+    (Icons.share, 'Share link', onShare),
+    (Icons.open_in_new, 'Open in $targetLabel', onOpen),
+    (Icons.info_outline, 'Show details', onShowDetails),
+  ];
+
   showModalBottomSheet(
     context: context,
     builder:
@@ -52,38 +59,15 @@ void showEntryActionSheet(
                   textAlign: TextAlign.center,
                 ),
               ),
-              ListTile(
-                leading: const Icon(Icons.copy),
-                title: const Text('Copy link'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onCopy();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.share),
-                title: const Text('Share link'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onShare();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.open_in_new),
-                title: Text('Open in $targetLabel'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onOpen();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('Show details'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  onShowDetails();
-                },
-              ),
+              for (final (icon, label, action) in actions)
+                ListTile(
+                  leading: Icon(icon),
+                  title: Text(label),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    action();
+                  },
+                ),
             ],
           ),
         ),
