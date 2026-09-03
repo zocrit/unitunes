@@ -6,6 +6,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'models/conversion_state.dart';
+import 'models/default_action.dart';
 import 'models/history_entry.dart';
 import 'services/history_service.dart';
 import 'services/music_service.dart';
@@ -39,26 +40,14 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _loadThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    final value = prefs.getString(kThemeModeKey);
-    if (value != null) {
-      setState(() {
-        _themeMode = switch (value) {
-          'light' => ThemeMode.light,
-          'dark' => ThemeMode.dark,
-          _ => ThemeMode.system,
-        };
-      });
-    }
+    final mode = ThemeMode.values.asNameMap()[prefs.getString(kThemeModeKey)];
+    if (mode != null) setState(() => _themeMode = mode);
   }
 
   Future<void> _setThemeMode(ThemeMode mode) async {
     setState(() => _themeMode = mode);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kThemeModeKey, switch (mode) {
-      ThemeMode.light => 'light',
-      ThemeMode.dark => 'dark',
-      ThemeMode.system => 'system',
-    });
+    await prefs.setString(kThemeModeKey, mode.name);
   }
 
   @override
@@ -101,7 +90,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   String? _lastSourceId;
   int _conversionCount = 0;
   String _shareTargetType = 'youtube_music';
-  String _defaultAction = 'share';
+  DefaultAction _defaultAction = DefaultAction.share;
   bool _launchedFromShare = false;
 
   late StreamSubscription _intentSub;
@@ -128,7 +117,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       _services.where((s) => s.id == _shareTargetType).firstOrNull;
 
   bool get _useMinimalOverlay =>
-      _launchedFromShare && (_defaultAction == 'copy' || _defaultAction == 'share');
+      _launchedFromShare &&
+      (_defaultAction == DefaultAction.copy || _defaultAction == DefaultAction.share);
 
   void _setConversion(ConversionState value) {
     setState(() {
@@ -195,7 +185,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   Future<void> _initServices() async {
     final prefs = await SharedPreferences.getInstance();
-    _defaultAction = prefs.getString(kDefaultActionKey) ?? 'share';
+    _defaultAction =
+        DefaultAction.values.asNameMap()[prefs.getString(kDefaultActionKey)] ??
+        DefaultAction.share;
     _shareTargetType = prefs.getString(kDefaultTargetKey) ?? _shareTargetType;
     await _fetchShareTarget();
 
@@ -361,15 +353,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   void _handleResult(HistoryEntry entry) {
     switch (_defaultAction) {
-      case 'copy':
+      case DefaultAction.copy:
         _copyAndFinish(entry.targetUrl);
-      case 'share':
+      case DefaultAction.share:
         _shareAndFinish(entry.targetUrl);
-      case 'open':
+      case DefaultAction.open:
         _openAndFinish(entry.targetUrl);
-      case 'show':
+      case DefaultAction.show:
         _setConversion(Converted(entry: entry));
-      default: // 'ask'
+      case DefaultAction.ask:
         _setConversion(Converted(entry: entry));
         _showActionSheet(entry);
     }
@@ -430,10 +422,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }
   }
 
-  Future<void> _setDefaultAction(String action) async {
+  Future<void> _setDefaultAction(DefaultAction action) async {
     setState(() => _defaultAction = action);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kDefaultActionKey, action);
+    await prefs.setString(kDefaultActionKey, action.name);
   }
 
   Future<void> _setDefaultTarget(String targetId) async {
