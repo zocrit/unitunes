@@ -35,6 +35,8 @@ class HistoryEntry {
     if (artist != null) 'artist': artist,
   };
 
+  String get displayTitle => artist == null ? title : '$title - $artist';
+
   String get relativeTime {
     final diff = DateTime.now().difference(timestamp);
     if (diff.inMinutes < 1) return 'Just now';
