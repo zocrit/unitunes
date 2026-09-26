@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/history_entry.dart';
 import '../services/music_service.dart';
 import '../utils.dart';
+import 'artwork.dart';
 
 class ConversionDetailContent extends StatelessWidget {
-  static final _artRadius = BorderRadius.circular(16);
-
   final HistoryEntry entry;
   final List<MusicService> services;
 
@@ -28,39 +27,7 @@ class ConversionDetailContent extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (entry.imageUrl != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: _artRadius,
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.shadow.withValues(alpha: 0.15),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: _artRadius,
-                    child: Image.network(
-                      entry.imageUrl!,
-                      width: 200,
-                      height: 200,
-                      fit: BoxFit.cover,
-                      errorBuilder:
-                          (_, _, _) => const SizedBox(
-                            width: 200,
-                            height: 200,
-                            child: Center(
-                              child: Icon(Icons.music_note, size: 48),
-                            ),
-                          ),
-                    ),
-                  ),
-                ),
-              ),
+            Artwork(entry.imageUrl),
             Text(
               entry.displayTitle,
               textAlign: TextAlign.center,

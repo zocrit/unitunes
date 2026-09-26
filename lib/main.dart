@@ -14,6 +14,7 @@ import 'services/spotify_service.dart';
 import 'services/youtube_music_service.dart';
 import 'services/tidal_service.dart';
 import 'history_page.dart';
+import 'widgets/artwork.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_detail.dart';
 import 'widgets/history_tile.dart';
@@ -444,27 +445,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _convertLink(text);
   }
 
-  Widget _buildArtwork(String? imageUrl) {
-    if (imageUrl == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.network(
-          imageUrl,
-          width: 200,
-          height: 200,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => const SizedBox(
-            width: 200,
-            height: 200,
-            child: Center(child: Icon(Icons.music_note, size: 48)),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   void dispose() {
     _pulseController.dispose();
@@ -567,263 +547,203 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final inputRadius = BorderRadius.circular(12);
-
     return PopScope(
       canPop: _conversion is Idle,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _exitOrReset();
       },
-      child: _useMinimalOverlay ? _buildOverlay() : Scaffold(
-        appBar: AppBar(
-          centerTitle: true,
-          title: const Text('UniTunes'),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.settings),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder:
-                        (_) => SettingsPage(
-                          defaultAction: _defaultAction,
-                          themeMode: widget.themeMode,
-                          onThemeModeChanged: widget.onThemeModeChanged,
-                          onDefaultActionChanged: _setDefaultAction,
-                        ),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
-        body: switch (_conversion) {
-          Idle() => Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _pasteController,
-                  decoration: InputDecoration(
-                    hintText: 'Paste a music link...',
-                    filled: true,
-                    fillColor: colorScheme.surfaceContainerLowest,
-                    border: OutlineInputBorder(
-                      borderRadius: inputRadius,
+      child:
+          _useMinimalOverlay
+              ? _buildOverlay()
+              : Scaffold(
+                appBar: AppBar(
+                  centerTitle: true,
+                  title: const Text('UniTunes'),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.settings),
+                      onPressed: _openSettings,
                     ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: inputRadius,
-                      borderSide: BorderSide(color: colorScheme.outline),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: inputRadius,
-                      borderSide: BorderSide(
-                        color: colorScheme.primary,
-                        width: 2,
-                      ),
-                    ),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        Icons.arrow_forward,
-                        color: colorScheme.primary,
-                      ),
-                      onPressed: _submitPastedLink,
-                    ),
-                  ),
-                  onSubmitted: (_) => _submitPastedLink(),
+                  ],
                 ),
-                if (_services.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minWidth: constraints.maxWidth,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children:
-                                _services.map((s) {
-                                  final isSelected =
-                                      s.id == _shareTargetType;
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                    child: ChoiceChip(
-                                      showCheckmark: false,
-                                      label: Text(s.displayName),
-                                      selected: isSelected,
-                                      selectedColor:
-                                          colorScheme.primaryContainer,
-                                      labelStyle: TextStyle(
-                                        color: isSelected
-                                            ? colorScheme
-                                                .onPrimaryContainer
-                                            : colorScheme
-                                                .onSurfaceVariant,
-                                      ),
-                                      side: isSelected
-                                          ? BorderSide.none
-                                          : BorderSide(
-                                              color: colorScheme.outline,
-                                            ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: inputRadius,
-                                      ),
-                                      onSelected:
-                                          (_) => _setDefaultTarget(s.id),
-                                    ),
-                                  );
-                                }).toList(),
-                          ),
-                        ),
-                      );
-                    },
+                body: switch (_conversion) {
+                  Idle() => _buildHome(context),
+                  Converted(:final entry) => ConversionDetailContent(
+                    entry: entry,
+                    services: _services,
                   ),
-                ],
-                const SizedBox(height: 24),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      const kHeaderHeight = 48.0;
-                      const kTileHeight = 72.0;
-                      final available =
-                          constraints.maxHeight - kHeaderHeight;
-                      final maxItems = (available / kTileHeight)
-                          .floor()
-                          .clamp(0, 10);
-                      final itemCount = min(
-                        _recentEntries.length,
-                        maxItems,
-                      );
+                  Converting(:final imageUrl) => _buildStatus(
+                    imageUrl,
+                    const CircularProgressIndicator(),
+                  ),
+                  ConversionError(:final message, :final imageUrl) =>
+                    _buildStatus(
+                      imageUrl,
+                      Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                },
+              ),
+    );
+  }
 
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Recent',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(
-                                      color:
-                                          colorScheme.onSurfaceVariant,
-                                      letterSpacing: 0.5,
-                                    ),
-                              ),
-                              TextButton(
-                                onPressed:
-                                    _historyService == null
-                                        ? null
-                                        : () async {
-                                          await Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder:
-                                                  (_) => HistoryPage(
-                                                    historyService:
-                                                        _historyService!,
-                                                    services: _services,
-                                                  ),
-                                            ),
-                                          );
-                                          setState(() {
-                                            _recentEntries =
-                                                _historyService!.load();
-                                          });
-                                        },
-                                child: const Text('See all'),
-                              ),
-                            ],
-                          ),
-                          if (_recentEntries.isEmpty)
-                            Expanded(
-                              child: Center(
-                                child: Text(
-                                  'No conversions yet',
-                                  style: TextStyle(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            )
-                          else
-                            Expanded(
-                              child: ListView.builder(
-                                physics:
-                                    const NeverScrollableScrollPhysics(),
-                                itemCount: itemCount,
-                                itemBuilder: (context, index) {
-                                  final entry = _recentEntries[index];
-                                  return HistoryTile(
-                                    entry: entry,
-                                    targetName: _services.displayNameFor(
-                                      entry.targetId,
-                                    ),
-                                    onTap:
-                                        () => showBrowseActionSheet(
-                                          context, entry, _services,
-                                        ),
-                                  );
-                                },
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) => SettingsPage(
+              defaultAction: _defaultAction,
+              themeMode: widget.themeMode,
+              onThemeModeChanged: widget.onThemeModeChanged,
+              onDefaultActionChanged: _setDefaultAction,
+            ),
+      ),
+    );
+  }
+
+  Future<void> _openHistory() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) => HistoryPage(
+              historyService: _historyService!,
+              services: _services,
+            ),
+      ),
+    );
+    if (mounted) setState(() => _recentEntries = _historyService!.load());
+  }
+
+  Widget _buildStatus(String? imageUrl, Widget child) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [Artwork(imageUrl), child],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHome(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final radius = BorderRadius.circular(12);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 16),
+          TextField(
+            controller: _pasteController,
+            decoration: InputDecoration(
+              hintText: 'Paste a music link...',
+              filled: true,
+              fillColor: colorScheme.surfaceContainerLowest,
+              border: OutlineInputBorder(borderRadius: radius),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colorScheme.outline),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: radius,
+                borderSide: BorderSide(color: colorScheme.primary, width: 2),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(Icons.arrow_forward, color: colorScheme.primary),
+                onPressed: _submitPastedLink,
+              ),
+            ),
+            onSubmitted: (_) => _submitPastedLink(),
+          ),
+          if (_services.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                for (final s in _services)
+                  _targetChip(s, colorScheme, radius),
               ],
             ),
-          ),
-          Converted(:final entry) => ConversionDetailContent(
-            entry: entry,
-            services: _services,
-          ),
-          Converting(:final imageUrl) => Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildArtwork(imageUrl),
-                  const CircularProgressIndicator(),
-                ],
+          ],
+          const SizedBox(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Recent',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
+              TextButton(
+                onPressed: _historyService == null ? null : _openHistory,
+                child: const Text('See all'),
+              ),
+            ],
           ),
-          ConversionError(:final message, :final imageUrl) => Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildArtwork(imageUrl),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: colorScheme.error,
-                      fontSize: 14,
+          Expanded(
+            child:
+                _recentEntries.isEmpty
+                    ? Center(
+                      child: Text(
+                        'No conversions yet',
+                        style: TextStyle(color: colorScheme.onSurfaceVariant),
+                      ),
+                    )
+                    : ListView.builder(
+                      itemCount: min(_recentEntries.length, 10),
+                      itemBuilder: (context, index) {
+                        final entry = _recentEntries[index];
+                        return HistoryTile(
+                          entry: entry,
+                          targetName: _services.displayNameFor(entry.targetId),
+                          onTap:
+                              () => showBrowseActionSheet(
+                                context,
+                                entry,
+                                _services,
+                              ),
+                        );
+                      },
                     ),
-                  ),
-                ],
-              ),
-            ),
           ),
-        },
+        ],
       ),
+    );
+  }
+
+  Widget _targetChip(MusicService s, ColorScheme colorScheme, BorderRadius radius) {
+    final isSelected = s.id == _shareTargetType;
+    return ChoiceChip(
+      showCheckmark: false,
+      label: Text(s.displayName),
+      selected: isSelected,
+      selectedColor: colorScheme.primaryContainer,
+      labelStyle: TextStyle(
+        color:
+            isSelected
+                ? colorScheme.onPrimaryContainer
+                : colorScheme.onSurfaceVariant,
+      ),
+      side:
+          isSelected
+              ? BorderSide.none
+              : BorderSide(color: colorScheme.outline),
+      shape: RoundedRectangleBorder(borderRadius: radius),
+      onSelected: (_) => _setDefaultTarget(s.id),
     );
   }
 }
