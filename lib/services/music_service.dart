@@ -13,11 +13,11 @@ abstract class MusicService {
 }
 
 extension MusicServiceLookup on List<MusicService> {
-  String displayNameFor(String id) =>
-      where((s) => s.id == id).firstOrNull?.displayName ?? id;
+  MusicService? byId(String id) => where((s) => s.id == id).firstOrNull;
 
-  Color? colorFor(String id) =>
-      where((s) => s.id == id).firstOrNull?.brandColor;
+  String displayNameFor(String id) => byId(id)?.displayName ?? id;
+
+  Color? colorFor(String id) => byId(id)?.brandColor;
 }
 
 const kBrowserUserAgent =

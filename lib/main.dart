@@ -117,8 +117,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     'io.github.zocrit.unitunes/share_target_events',
   );
 
-  MusicService? get _target =>
-      _services.where((s) => s.id == _shareTargetType).firstOrNull;
+  MusicService? get _target => _services.byId(_shareTargetType);
 
   bool get _useMinimalOverlay =>
       _launchedFromShare &&
@@ -375,7 +374,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     showEntryActionSheet(
       context,
       title: entry.title,
-      targetLabel: _target?.displayName ?? 'target',
+      targetLabel: _services.displayNameFor(entry.targetId),
       onCopy: () => _copyAndFinish(entry.targetUrl),
       onShare: () => _shareAndFinish(entry.targetUrl),
       onOpen: () => _openAndFinish(entry.targetUrl),
