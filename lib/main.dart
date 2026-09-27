@@ -22,36 +22,28 @@ import 'prefs_keys.dart';
 import 'settings_page.dart';
 import 'utils.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(MyApp(prefs: await SharedPreferences.getInstance()));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  final SharedPreferences prefs;
+
+  const MyApp({super.key, required this.prefs});
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
-  ThemeMode _themeMode = ThemeMode.system;
+  late ThemeMode _themeMode =
+      ThemeMode.values.asNameMap()[widget.prefs.getString(kThemeModeKey)] ??
+      ThemeMode.system;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadThemeMode();
-  }
-
-  Future<void> _loadThemeMode() async {
-    final prefs = await SharedPreferences.getInstance();
-    final mode = ThemeMode.values.asNameMap()[prefs.getString(kThemeModeKey)];
-    if (mode != null) setState(() => _themeMode = mode);
-  }
-
-  Future<void> _setThemeMode(ThemeMode mode) async {
+  void _setThemeMode(ThemeMode mode) {
     setState(() => _themeMode = mode);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kThemeModeKey, mode.name);
+    widget.prefs.setString(kThemeModeKey, mode.name);
   }
 
   @override
@@ -70,17 +62,23 @@ class _MyAppState extends State<MyApp> {
         useMaterial3: true,
       ),
       themeMode: _themeMode,
-      home: HomePage(themeMode: _themeMode, onThemeModeChanged: _setThemeMode),
+      home: HomePage(
+        prefs: widget.prefs,
+        themeMode: _themeMode,
+        onThemeModeChanged: _setThemeMode,
+      ),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
+  final SharedPreferences prefs;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
   const HomePage({
     super.key,
+    required this.prefs,
     required this.themeMode,
     required this.onThemeModeChanged,
   });
@@ -93,18 +91,28 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   ConversionState _conversion = const Idle();
   String? _lastSourceId;
   int _conversionCount = 0;
-  String _shareTargetType = 'youtube_music';
-  DefaultAction _defaultAction = DefaultAction.share;
+  late String _shareTargetType =
+      widget.prefs.getString(kDefaultTargetKey) ?? 'youtube_music';
+  late DefaultAction _defaultAction =
+      DefaultAction.values.asNameMap()[widget.prefs.getString(kDefaultActionKey)] ??
+      DefaultAction.share;
   bool _launchedFromShare = false;
 
   late StreamSubscription _intentSub;
   StreamSubscription? _targetEventSub;
-  List<MusicService> _services = [];
-  HistoryService? _historyService;
-  List<HistoryEntry> _recentEntries = [];
+  final List<MusicService> _services = [
+    SpotifyService(
+      clientId: const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
+      clientSecret: const String.fromEnvironment('SPOTIFY_CLIENT_SECRET'),
+    ),
+    YoutubeMusicService(),
+    TidalService(),
+  ];
+  late final _historyService = HistoryService(widget.prefs);
+  late List<HistoryEntry> _recentEntries = _historyService.load();
 
   final _pasteController = TextEditingController();
-  final _servicesReady = Completer<void>();
+  final _targetReady = Completer<void>();
   String? _lastSharedLink;
 
   late final AnimationController _pulseController;
@@ -152,7 +160,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     );
 
     _listenForTargetChanges();
-    _initServices();
+    _fetchShareTarget().then((_) => _targetReady.complete());
 
     ReceiveSharingIntent.instance.getInitialMedia().then(_handleSharedItems, onError: (e) {
       debugPrint('initial share failed: $e');
@@ -172,7 +180,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       final result = await _targetChannel.invokeMethod<String>(
         'getShareTargetType',
       );
-      if (result != null) setState(() => _shareTargetType = result);
+      if (result != null && mounted) setState(() => _shareTargetType = result);
     } catch (e) {
       debugPrint('share target fetch failed: $e');
     }
@@ -184,32 +192,6 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     }, onError: (e) {
       debugPrint('target event stream failed: $e');
     });
-  }
-
-  Future<void> _initServices() async {
-    final prefs = await SharedPreferences.getInstance();
-    _defaultAction =
-        DefaultAction.values.asNameMap()[prefs.getString(kDefaultActionKey)] ??
-        DefaultAction.share;
-    _shareTargetType = prefs.getString(kDefaultTargetKey) ?? _shareTargetType;
-    await _fetchShareTarget();
-
-    _services = [
-      SpotifyService(
-        clientId: const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
-        clientSecret: const String.fromEnvironment('SPOTIFY_CLIENT_SECRET'),
-      ),
-      YoutubeMusicService(),
-      TidalService(),
-    ];
-
-    final historyService = HistoryService(prefs);
-    if (!mounted) return;
-    setState(() {
-      _historyService = historyService;
-      _recentEntries = historyService.load();
-    });
-    _servicesReady.complete();
   }
 
   static final _urlPattern = RegExp(r'https?://\S+');
@@ -266,7 +248,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     bool stale() => !mounted || id != _conversionCount;
 
     _setConversion(const Converting());
-    await _servicesReady.future;
+    await _targetReady.future;
     if (stale()) return;
 
     final source = _services.where((s) => s.detect(text)).firstOrNull;
@@ -324,7 +306,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
           imageUrl: params.imageUrl,
           artist: params.artist,
         );
-        await _historyService?.add(entry);
+        await _historyService.add(entry);
         if (stale()) return;
         _handleResult(entry);
       } else {
@@ -418,23 +400,19 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       SystemNavigator.pop();
     } else {
       _conversionCount++;
+      _recentEntries = _historyService.load();
       _setConversion(const Idle());
-      if (_historyService != null) {
-        setState(() => _recentEntries = _historyService!.load());
-      }
     }
   }
 
-  Future<void> _setDefaultAction(DefaultAction action) async {
+  void _setDefaultAction(DefaultAction action) {
     setState(() => _defaultAction = action);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kDefaultActionKey, action.name);
+    widget.prefs.setString(kDefaultActionKey, action.name);
   }
 
-  Future<void> _setDefaultTarget(String targetId) async {
+  void _setDefaultTarget(String targetId) {
     setState(() => _shareTargetType = targetId);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(kDefaultTargetKey, targetId);
+    widget.prefs.setString(kDefaultTargetKey, targetId);
   }
 
   void _submitPastedLink() {
@@ -613,12 +591,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       MaterialPageRoute(
         builder:
             (_) => HistoryPage(
-              historyService: _historyService!,
+              historyService: _historyService,
               services: _services,
             ),
       ),
     );
-    if (mounted) setState(() => _recentEntries = _historyService!.load());
+    if (mounted) setState(() => _recentEntries = _historyService.load());
   }
 
   Widget _buildStatus(String? imageUrl, Widget child) {
@@ -665,17 +643,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
             ),
             onSubmitted: (_) => _submitPastedLink(),
           ),
-          if (_services.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              children: [
-                for (final s in _services)
-                  _targetChip(s, colorScheme, radius),
-              ],
-            ),
-          ],
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            children: [
+              for (final s in _services) _targetChip(s, colorScheme, radius),
+            ],
+          ),
           const SizedBox(height: 24),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -688,7 +663,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                 ),
               ),
               TextButton(
-                onPressed: _historyService == null ? null : _openHistory,
+                onPressed: _openHistory,
                 child: const Text('See all'),
               ),
             ],
