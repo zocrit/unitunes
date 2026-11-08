@@ -57,8 +57,12 @@ final _entity = RegExp(r'&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos|nbsp);');
 
 String unescapeHtml(String text) => text.replaceAllMapped(_entity, (m) {
   final e = m.group(1)!;
-  if (e.startsWith('#x')) return String.fromCharCode(int.parse(e.substring(2), radix: 16));
-  if (e.startsWith('#')) return String.fromCharCode(int.parse(e.substring(1)));
+  if (e.startsWith('#')) {
+    final hex = e.startsWith('#x');
+    final code = int.tryParse(e.substring(hex ? 2 : 1), radix: hex ? 16 : 10);
+    if (code == null || code > 0x10FFFF) return m.group(0)!;
+    return String.fromCharCode(code);
+  }
   return const {
     'amp': '&',
     'lt': '<',

@@ -11,6 +11,13 @@ void main() {
     );
   });
 
+  test('unescapeHtml leaves impossible code points alone', () {
+    expect(
+      unescapeHtml('a &#99999999999; b &#x110000; c'),
+      'a &#99999999999; b &#x110000; c',
+    );
+  });
+
   test('ogMetaFrom pulls title, description and image, decoded', () {
     const html = '''
       <html><head>
