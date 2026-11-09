@@ -196,6 +196,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   static final _urlPattern = RegExp(r'https?://\S+');
+  static final _trailingPunctuation = RegExp(r'''[.,;:!?)\]}'"]+$''');
 
   Future<void> _handleSharedItems(List<SharedMediaFile> items) async {
     if (items.isEmpty) return;
@@ -228,7 +229,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   static String _cleanLink(String text) {
-    final raw = _urlPattern.firstMatch(text)?.group(0);
+    final raw = _urlPattern
+        .firstMatch(text)
+        ?.group(0)
+        ?.replaceFirst(_trailingPunctuation, '');
     if (raw == null) return text.trim();
     final uri = Uri.tryParse(raw);
     if (uri == null || !uri.queryParameters.containsKey('si')) return raw;
