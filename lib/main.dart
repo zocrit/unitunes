@@ -97,6 +97,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       DefaultAction.values.asNameMap()[widget.prefs.getString(kDefaultActionKey)] ??
       DefaultAction.share;
   bool _launchedFromShare = false;
+  bool _closing = false;
 
   late StreamSubscription _intentSub;
   StreamSubscription? _targetEventSub;
@@ -128,7 +129,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   MusicService? get _target => _services.byId(_shareTargetType);
 
   bool get _useMinimalOverlay =>
-      _launchedFromShare &&
+      (_launchedFromShare || _closing) &&
       (_defaultAction == DefaultAction.copy || _defaultAction == DefaultAction.share);
 
   void _setConversion(ConversionState value) {
@@ -243,6 +244,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   Future<void> _convertLink(String shared) async {
     final text = _cleanLink(shared);
     _lastSourceId = null;
+    _closing = false;
 
     final id = ++_conversionCount;
     bool stale() => !mounted || id != _conversionCount;
@@ -402,6 +404,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     final shouldExit = _launchedFromShare;
     _launchedFromShare = false;
     if (shouldExit) {
+      _closing = true;
       SystemNavigator.pop();
     } else {
       _conversionCount++;
