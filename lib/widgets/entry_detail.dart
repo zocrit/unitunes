@@ -16,27 +16,25 @@ class ConversionDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final sourceName = services.displayNameFor(entry.sourceId);
     final targetName = services.displayNameFor(entry.targetId);
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Artwork(entry.imageUrl),
             Text(
               entry.displayTitle,
               textAlign: TextAlign.center,
-              style: textTheme.titleMedium,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
-            _linkRow(context, 'From $sourceName', entry.sourceUrl, colorScheme, textTheme),
+            _linkRow(context, 'From $sourceName', entry.sourceUrl),
             const SizedBox(height: 8),
-            _linkRow(context, 'To $targetName', entry.targetUrl, colorScheme, textTheme),
+            _linkRow(context, 'To $targetName', entry.targetUrl),
             const SizedBox(height: 16),
             FilledButton.tonalIcon(
               onPressed: () => openLink(entry.targetUrl),
@@ -49,13 +47,9 @@ class ConversionDetailContent extends StatelessWidget {
     );
   }
 
-  Widget _linkRow(
-    BuildContext context,
-    String label,
-    String url,
-    ColorScheme colorScheme,
-    TextTheme textTheme,
-  ) {
+  Widget _linkRow(BuildContext context, String label, String url) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Column(
       children: [
         Text(

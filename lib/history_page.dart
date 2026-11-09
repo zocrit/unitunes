@@ -49,10 +49,9 @@ class _HistoryPageState extends State<HistoryPage> {
             ],
           ),
     );
-    if (confirmed == true) {
-      await widget.historyService.clear();
-      setState(() => _entries = []);
-    }
+    if (confirmed != true) return;
+    await widget.historyService.clear();
+    if (mounted) setState(() => _entries = []);
   }
 
   @override

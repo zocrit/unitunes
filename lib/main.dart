@@ -774,6 +774,7 @@ class _SmilePainter extends CustomPainter {
       canvas.restore();
 
       x += tp.width + spacing;
+      tp.dispose();
     }
   }
 
