@@ -87,14 +87,17 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   ConversionState _conversion = const Idle();
   String? _lastSourceId;
   int _conversionCount = 0;
   late String _shareTargetType =
       widget.prefs.getString(kDefaultTargetKey) ?? 'youtube_music';
   late DefaultAction _defaultAction =
-      DefaultAction.values.asNameMap()[widget.prefs.getString(kDefaultActionKey)] ??
+      DefaultAction.values.asNameMap()[widget.prefs.getString(
+        kDefaultActionKey,
+      )] ??
       DefaultAction.share;
   bool _launchedFromShare = false;
   bool _closing = false;
@@ -130,7 +133,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   bool get _useMinimalOverlay =>
       (_launchedFromShare || _closing) &&
-      (_defaultAction == DefaultAction.copy || _defaultAction == DefaultAction.share);
+      (_defaultAction == DefaultAction.copy ||
+          _defaultAction == DefaultAction.share);
 
   void _setConversion(ConversionState value) {
     setState(() {
@@ -143,7 +147,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         }
       } else {
         _pulseController.stop();
-        _pulseController.animateTo(0.5, duration: const Duration(milliseconds: 200));
+        _pulseController.animateTo(
+          0.5,
+          duration: const Duration(milliseconds: 200),
+        );
       }
     });
   }
@@ -163,10 +170,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     _listenForTargetChanges();
     _fetchShareTarget().then((_) => _targetReady.complete());
 
-    ReceiveSharingIntent.instance.getInitialMedia().then(_handleSharedItems, onError: (e) {
-      debugPrint('initial share failed: $e');
-      if (mounted) _setError("Couldn't read shared link");
-    });
+    ReceiveSharingIntent.instance.getInitialMedia().then(
+      _handleSharedItems,
+      onError: (e) {
+        debugPrint('initial share failed: $e');
+        if (mounted) _setError("Couldn't read shared link");
+      },
+    );
     _intentSub = ReceiveSharingIntent.instance.getMediaStream().listen(
       _handleSharedItems,
       onError: (e) {
@@ -188,11 +198,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   void _listenForTargetChanges() {
-    _targetEventSub = _targetEvents.receiveBroadcastStream().listen((event) {
-      if (event is String) setState(() => _shareTargetType = event);
-    }, onError: (e) {
-      debugPrint('target event stream failed: $e');
-    });
+    _targetEventSub = _targetEvents.receiveBroadcastStream().listen(
+      (event) {
+        if (event is String) setState(() => _shareTargetType = event);
+      },
+      onError: (e) {
+        debugPrint('target event stream failed: $e');
+      },
+    );
   }
 
   static final _urlPattern = RegExp(r'https?://\S+');
@@ -220,7 +233,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     // Some apps (e.g. Tidal) put the URL in EXTRA_TEXT but the plugin
     // discards it when EXTRA_STREAM is also present. Read it directly.
     try {
-      final extraText = await _targetChannel.invokeMethod<String>('getShareText');
+      final extraText = await _targetChannel.invokeMethod<String>(
+        'getShareText',
+      );
       if (extraText != null) return extraText;
     } catch (e) {
       debugPrint('extra share text failed: $e');
@@ -276,13 +291,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
     _setConversion(Converting(sourceId: source.id));
 
-    final cached =
-        _recentEntries
-            .where((e) =>
-                e.sourceUrl == text &&
-                e.sourceId == source.id &&
-                e.targetId == target.id)
-            .firstOrNull;
+    final cached = _recentEntries
+        .where(
+          (e) =>
+              e.sourceUrl == text &&
+              e.sourceId == source.id &&
+              e.targetId == target.id,
+        )
+        .firstOrNull;
     if (cached != null) {
       _handleResult(cached);
       return;
@@ -296,7 +312,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         return;
       }
 
-      _setConversion(Converting(imageUrl: params.imageUrl, sourceId: source.id));
+      _setConversion(
+        Converting(imageUrl: params.imageUrl, sourceId: source.id),
+      );
 
       final match = await target.search(params);
       if (stale()) return;
@@ -381,9 +399,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         if (!mounted) return;
       }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Link copied to clipboard')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Link copied to clipboard')));
     }
     _exitOrReset();
   }
@@ -440,7 +458,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
 
   Widget _buildOverlay() {
     final converting = _conversion is Converting;
-    final sourceColor = _lastSourceId != null ? _services.colorFor(_lastSourceId!) : null;
+    final sourceColor = _lastSourceId != null
+        ? _services.colorFor(_lastSourceId!)
+        : null;
     final targetColor = _services.colorFor(_shareTargetType);
 
     return SizedBox.expand(
@@ -462,9 +482,17 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                           ? const Padding(
                               key: ValueKey('arrow'),
                               padding: EdgeInsets.symmetric(horizontal: 8),
-                              child: Icon(Icons.arrow_forward, color: Colors.white70, size: 16),
+                              child: Icon(
+                                Icons.arrow_forward,
+                                color: Colors.white70,
+                                size: 16,
+                              ),
                             )
-                          : const SizedBox(key: ValueKey('spacer'), width: 32, height: 20),
+                          : const SizedBox(
+                              key: ValueKey('spacer'),
+                              width: 32,
+                              height: 20,
+                            ),
                     ),
                     _eye(targetColor, open: true),
                   ],
@@ -491,7 +519,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   }
                   return ScaleTransition(scale: _pulseScale, child: note);
                 },
-                child: const Icon(Icons.music_note, color: Colors.white, size: 32),
+                child: const Icon(
+                  Icons.music_note,
+                  color: Colors.white,
+                  size: 32,
+                ),
               ),
               const SizedBox(height: 4),
               TweenAnimationBuilder<double>(
@@ -536,44 +568,43 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _exitOrReset();
       },
-      child:
-          _useMinimalOverlay
-              ? _buildOverlay()
-              : Scaffold(
-                appBar: AppBar(
-                  centerTitle: true,
-                  title: const Text('UniTunes'),
-                  actions: [
-                    IconButton(
-                      icon: const Icon(Icons.settings),
-                      onPressed: _openSettings,
-                    ),
-                  ],
+      child: _useMinimalOverlay
+          ? _buildOverlay()
+          : Scaffold(
+              appBar: AppBar(
+                centerTitle: true,
+                title: const Text('UniTunes'),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.settings),
+                    onPressed: _openSettings,
+                  ),
+                ],
+              ),
+              body: switch (_conversion) {
+                Idle() => _buildHome(context),
+                Converted(:final entry) => ConversionDetailContent(
+                  entry: entry,
+                  services: _services,
                 ),
-                body: switch (_conversion) {
-                  Idle() => _buildHome(context),
-                  Converted(:final entry) => ConversionDetailContent(
-                    entry: entry,
-                    services: _services,
-                  ),
-                  Converting(:final imageUrl) => _buildStatus(
+                Converting(:final imageUrl) => _buildStatus(
+                  imageUrl,
+                  const CircularProgressIndicator(),
+                ),
+                ConversionError(:final message, :final imageUrl) =>
+                  _buildStatus(
                     imageUrl,
-                    const CircularProgressIndicator(),
-                  ),
-                  ConversionError(:final message, :final imageUrl) =>
-                    _buildStatus(
-                      imageUrl,
-                      Text(
-                        message,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 14,
-                        ),
+                    Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 14,
                       ),
                     ),
-                },
-              ),
+                  ),
+              },
+            ),
     );
   }
 
@@ -581,13 +612,12 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder:
-            (_) => SettingsPage(
-              defaultAction: _defaultAction,
-              themeMode: widget.themeMode,
-              onThemeModeChanged: widget.onThemeModeChanged,
-              onDefaultActionChanged: _setDefaultAction,
-            ),
+        builder: (_) => SettingsPage(
+          defaultAction: _defaultAction,
+          themeMode: widget.themeMode,
+          onThemeModeChanged: widget.onThemeModeChanged,
+          onDefaultActionChanged: _setDefaultAction,
+        ),
       ),
     );
   }
@@ -596,11 +626,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder:
-            (_) => HistoryPage(
-              historyService: _historyService,
-              services: _services,
-            ),
+        builder: (_) =>
+            HistoryPage(historyService: _historyService, services: _services),
       ),
     );
     if (mounted) setState(() => _recentEntries = _historyService.load());
@@ -669,44 +696,40 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   letterSpacing: 0.5,
                 ),
               ),
-              TextButton(
-                onPressed: _openHistory,
-                child: const Text('See all'),
-              ),
+              TextButton(onPressed: _openHistory, child: const Text('See all')),
             ],
           ),
           Expanded(
-            child:
-                _recentEntries.isEmpty
-                    ? Center(
-                      child: Text(
-                        'No conversions yet',
-                        style: TextStyle(color: colorScheme.onSurfaceVariant),
-                      ),
-                    )
-                    : ListView.builder(
-                      itemCount: min(_recentEntries.length, 10),
-                      itemBuilder: (context, index) {
-                        final entry = _recentEntries[index];
-                        return HistoryTile(
-                          entry: entry,
-                          targetName: _services.displayNameFor(entry.targetId),
-                          onTap:
-                              () => showBrowseActionSheet(
-                                context,
-                                entry,
-                                _services,
-                              ),
-                        );
-                      },
+            child: _recentEntries.isEmpty
+                ? Center(
+                    child: Text(
+                      'No conversions yet',
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
                     ),
+                  )
+                : ListView.builder(
+                    itemCount: min(_recentEntries.length, 10),
+                    itemBuilder: (context, index) {
+                      final entry = _recentEntries[index];
+                      return HistoryTile(
+                        entry: entry,
+                        targetName: _services.displayNameFor(entry.targetId),
+                        onTap: () =>
+                            showBrowseActionSheet(context, entry, _services),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
     );
   }
 
-  Widget _targetChip(MusicService s, ColorScheme colorScheme, BorderRadius radius) {
+  Widget _targetChip(
+    MusicService s,
+    ColorScheme colorScheme,
+    BorderRadius radius,
+  ) {
     final isSelected = s.id == _shareTargetType;
     return ChoiceChip(
       showCheckmark: false,
@@ -714,15 +737,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
       selected: isSelected,
       selectedColor: colorScheme.primaryContainer,
       labelStyle: TextStyle(
-        color:
-            isSelected
-                ? colorScheme.onPrimaryContainer
-                : colorScheme.onSurfaceVariant,
+        color: isSelected
+            ? colorScheme.onPrimaryContainer
+            : colorScheme.onSurfaceVariant,
       ),
-      side:
-          isSelected
-              ? BorderSide.none
-              : BorderSide(color: colorScheme.outline),
+      side: isSelected
+          ? BorderSide.none
+          : BorderSide(color: colorScheme.outline),
       shape: RoundedRectangleBorder(borderRadius: radius),
       onSelected: (_) => _setDefaultTarget(s.id),
     );
@@ -781,5 +802,6 @@ class _SmilePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SmilePainter old) => old.text != text || old.curve != curve;
+  bool shouldRepaint(_SmilePainter old) =>
+      old.text != text || old.curve != curve;
 }

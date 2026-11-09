@@ -31,23 +31,22 @@ class _HistoryPageState extends State<HistoryPage> {
   Future<void> _clearHistory() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Clear history'),
-            content: const Text(
-              'Are you sure you want to clear your conversion history?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Clear'),
-              ),
-            ],
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear history'),
+        content: const Text(
+          'Are you sure you want to clear your conversion history?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
     );
     if (confirmed != true) return;
     await widget.historyService.clear();
@@ -67,35 +66,32 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
         ],
       ),
-      body:
-          _entries.isEmpty
-              ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: Text(
-                    'No conversions yet.\nConverted links will appear here.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+      body: _entries.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  'No conversions yet.\nConverted links will appear here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-              )
-              : ListView.builder(
-                itemCount: _entries.length,
-                itemBuilder: (context, index) {
-                  final entry = _entries[index];
-                  return HistoryTile(
-                    entry: entry,
-                    targetName: widget.services.displayNameFor(entry.targetId),
-                    onTap:
-                        () => showBrowseActionSheet(
-                          context, entry, widget.services,
-                        ),
-                  );
-                },
               ),
+            )
+          : ListView.builder(
+              itemCount: _entries.length,
+              itemBuilder: (context, index) {
+                final entry = _entries[index];
+                return HistoryTile(
+                  entry: entry,
+                  targetName: widget.services.displayNameFor(entry.targetId),
+                  onTap: () =>
+                      showBrowseActionSheet(context, entry, widget.services),
+                );
+              },
+            ),
     );
   }
 }

@@ -43,33 +43,29 @@ void showEntryActionSheet(
 
   showModalBottomSheet(
     context: context,
-    builder:
-        (ctx) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              for (final (icon, label, action) in actions)
-                ListTile(
-                  leading: Icon(icon),
-                  title: Text(label),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    action();
-                  },
-                ),
-            ],
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
+          for (final (icon, label, action) in actions)
+            ListTile(
+              leading: Icon(icon),
+              title: Text(label),
+              onTap: () {
+                Navigator.pop(ctx);
+                action();
+              },
+            ),
+        ],
+      ),
+    ),
   );
 }

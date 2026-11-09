@@ -86,6 +86,9 @@ class TidalService implements MusicService {
     final id = item?['id'];
     final title = item?[titleKey] as String?;
     if (id == null || title == null || title.isEmpty) return null;
-    return SearchResult(url: 'https://tidal.com/browse/$segment/$id', title: title);
+    return SearchResult(
+      url: 'https://tidal.com/browse/$segment/$id',
+      title: title,
+    );
   }
 }

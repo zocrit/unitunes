@@ -23,10 +23,9 @@ class SpotifyService implements MusicService {
   static const _timeout = Duration(seconds: 10);
 
   SpotifyService({String clientId = '', String clientSecret = ''})
-    : _spotifyApi =
-          clientId.isEmpty || clientSecret.isEmpty
-              ? null
-              : SpotifyApi(SpotifyApiCredentials(clientId, clientSecret));
+    : _spotifyApi = clientId.isEmpty || clientSecret.isEmpty
+          ? null
+          : SpotifyApi(SpotifyApiCredentials(clientId, clientSecret));
 
   @override
   String get id => 'spotify';

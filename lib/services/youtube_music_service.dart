@@ -93,30 +93,34 @@ class YoutubeMusicService implements MusicService {
       return null;
     }
 
-    final response = await http.post(
-      Uri.parse('$_searchUrl?key=$_apiKey'),
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': kBrowserUserAgent,
-      },
-      body: jsonEncode({
-        'context': {
-          'client': {
-            'clientName': 'WEB_REMIX',
-            'clientVersion': _clientVersion,
+    final response = await http
+        .post(
+          Uri.parse('$_searchUrl?key=$_apiKey'),
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': kBrowserUserAgent,
           },
-        },
-        'query': params.query,
-        'params': switch (params.type) {
-          ContentType.song => 'EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D',
-          ContentType.album => 'EgWKAQIYAWoKEAoQAxAEEAkQBQ%3D%3D',
-          ContentType.artist => 'EgWKAQIgAWoKEAoQAxAEEAkQBQ%3D%3D',
-        },
-      }),
-    ).timeout(const Duration(seconds: 10));
+          body: jsonEncode({
+            'context': {
+              'client': {
+                'clientName': 'WEB_REMIX',
+                'clientVersion': _clientVersion,
+              },
+            },
+            'query': params.query,
+            'params': switch (params.type) {
+              ContentType.song => 'EgWKAQIIAWoKEAoQAxAEEAkQBQ%3D%3D',
+              ContentType.album => 'EgWKAQIYAWoKEAoQAxAEEAkQBQ%3D%3D',
+              ContentType.artist => 'EgWKAQIgAWoKEAoQAxAEEAkQBQ%3D%3D',
+            },
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
 
     if (response.statusCode != 200) {
-      throw http.ClientException('YT Music search: status ${response.statusCode}');
+      throw http.ClientException(
+        'YT Music search: status ${response.statusCode}',
+      );
     }
 
     return _firstResult(jsonDecode(response.body), params.type);
@@ -151,10 +155,9 @@ class YoutubeMusicService implements MusicService {
       final browseId =
           renderer['navigationEndpoint']?['browseEndpoint']?['browseId'];
       if (browseId != null) {
-        url =
-            type == ContentType.album
-                ? 'https://music.youtube.com/browse/$browseId'
-                : 'https://music.youtube.com/channel/$browseId';
+        url = type == ContentType.album
+            ? 'https://music.youtube.com/browse/$browseId'
+            : 'https://music.youtube.com/channel/$browseId';
       }
     }
 

@@ -19,7 +19,9 @@ class Artwork extends StatelessWidget {
           borderRadius: _radius,
           boxShadow: [
             BoxShadow(
-              color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.15),
+              color: Theme.of(
+                context,
+              ).colorScheme.shadow.withValues(alpha: 0.15),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -32,12 +34,11 @@ class Artwork extends StatelessWidget {
             width: 200,
             height: 200,
             fit: BoxFit.cover,
-            errorBuilder:
-                (_, _, _) => const SizedBox(
-                  width: 200,
-                  height: 200,
-                  child: Center(child: Icon(Icons.music_note, size: 48)),
-                ),
+            errorBuilder: (_, _, _) => const SizedBox(
+              width: 200,
+              height: 200,
+              child: Center(child: Icon(Icons.music_note, size: 48)),
+            ),
           ),
         ),
       ),

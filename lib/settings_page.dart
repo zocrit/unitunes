@@ -39,26 +39,22 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<T?> _pick<T>(String title, Map<T, String> options, T current) {
     return showDialog<T>(
       context: context,
-      builder:
-          (ctx) => SimpleDialog(
-            title: Text(title),
-            children: [
-              RadioGroup<T>(
-                groupValue: current,
-                onChanged: (v) => Navigator.pop(ctx, v),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final entry in options.entries)
-                      RadioListTile<T>(
-                        title: Text(entry.value),
-                        value: entry.key,
-                      ),
-                  ],
-                ),
-              ),
-            ],
+      builder: (ctx) => SimpleDialog(
+        title: Text(title),
+        children: [
+          RadioGroup<T>(
+            groupValue: current,
+            onChanged: (v) => Navigator.pop(ctx, v),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final entry in options.entries)
+                  RadioListTile<T>(title: Text(entry.value), value: entry.key),
+              ],
+            ),
           ),
+        ],
+      ),
     );
   }
 

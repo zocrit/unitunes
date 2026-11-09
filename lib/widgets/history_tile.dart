@@ -21,17 +21,16 @@ class HistoryTile extends StatelessWidget {
       leading: SizedBox(
         width: 40,
         height: 40,
-        child:
-            imageUrl == null
-                ? const Icon(Icons.music_note)
-                : ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.network(
-                    imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(Icons.music_note),
-                  ),
+        child: imageUrl == null
+            ? const Icon(Icons.music_note)
+            : ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(Icons.music_note),
                 ),
+              ),
       ),
       title: Text(
         entry.displayTitle,
