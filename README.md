@@ -27,7 +27,7 @@ Skip a key and that service's search won't work. The rest still does.
 
 ## How it works
 
-When you share a music link to UniTunes, Android shows three share targets (one per platform). The app figures out which service the link is from, scrapes track/artist/album info from the page, and searches the target service.
+Share a music link, pick UniTunes in the share sheet, then the platform you want. The app figures out which service the link is from, scrapes track/artist/album info from the page, searches the target service and hands the result back to the share sheet.
 
 Spotify links are parsed from JSON-LD metadata on the page, or via the Spotify API if credentials are configured. YouTube Music and Tidal links use OpenGraph meta tags. On the search side, YouTube Music goes through the InnerTube API, Spotify uses its Web API, and Tidal uses the v1 API with the token from its web player.
 
