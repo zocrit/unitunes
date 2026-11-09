@@ -31,6 +31,16 @@ void main() {
     expect(og.image, 'https://i.ytimg.com/vi/x/maxresdefault.jpg');
   });
 
+  test('ogMetaFrom handles content before property and single quotes', () {
+    const html =
+        "<meta content='Thriller' property='og:title'>"
+        '<meta property="og:image:width" content="640">'
+        '<meta content="https://img/x.jpg" property="og:image" />';
+    final og = ogMetaFrom(html);
+    expect(og.title, 'Thriller');
+    expect(og.image, 'https://img/x.jpg');
+  });
+
   test('ogMetaFrom returns nulls when tags are missing', () {
     final og = ogMetaFrom('<html></html>');
     expect(og.title, isNull);

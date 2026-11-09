@@ -36,22 +36,21 @@ Future<String> fetchHtml(String url) async {
   return response.body;
 }
 
-final _ogTitle = RegExp(r'<meta\s+property="og:title"\s+content="([^"]*)"');
-final _ogDesc = RegExp(
-  r'<meta\s+property="og:description"\s+content="([^"]*)"',
-);
-final _ogImage = RegExp(r'<meta\s+property="og:image"\s+content="([^"]*)"');
+final _metaContent = RegExp(r'''content=(["'])(.*?)\1''');
 
 typedef OgMeta = ({String? title, String? description, String? image});
 
 OgMeta ogMetaFrom(String html) => (
-  title: _attr(_ogTitle, html),
-  description: _attr(_ogDesc, html),
-  image: _attr(_ogImage, html),
+  title: _og(html, 'title'),
+  description: _og(html, 'description'),
+  image: _og(html, 'image'),
 );
 
-String? _attr(RegExp pattern, String html) {
-  final raw = pattern.firstMatch(html)?.group(1);
+String? _og(String html, String property) {
+  final tag = RegExp(
+    '<meta[^>]*property=["\']og:$property["\'][^>]*>',
+  ).firstMatch(html)?.group(0);
+  final raw = tag == null ? null : _metaContent.firstMatch(tag)?.group(2);
   return raw == null ? null : unescapeHtml(raw);
 }
 
