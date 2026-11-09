@@ -45,10 +45,8 @@ class SpotifyService implements MusicService {
 
   @override
   Future<SearchParams?> parse(String text) async {
-    final resolved = await _resolveUrl(text);
-    if (resolved == null) return null;
-
-    final match = _spotifyUrlPattern.firstMatch(resolved);
+    final match =
+        _spotifyUrlPattern.firstMatch(text) ?? await _resolveShortLink(text);
     if (match == null) return null;
 
     final type = ContentType.fromSegment(match.group(1)!);
@@ -102,20 +100,6 @@ class SpotifyService implements MusicService {
     );
   }
 
-  Future<String?> _resolveUrl(String text) async {
-    if (_spotifyUrlPattern.hasMatch(text)) return text;
-
-    if (_shortLinkPattern.hasMatch(text)) {
-      final shortUrl = _shortLinkPattern.firstMatch(text)!.group(0)!;
-      final resolved = await _resolveShortLink(normalizeUrl(shortUrl));
-      if (resolved != null && _spotifyUrlPattern.hasMatch(resolved)) {
-        return resolved;
-      }
-    }
-
-    return null;
-  }
-
   SearchParams? _parseJsonLd(String html, ContentType type) {
     final match = _jsonLdPattern.firstMatch(html);
     if (match == null) return null;
@@ -133,13 +117,13 @@ class SpotifyService implements MusicService {
       return switch (type) {
         ContentType.song => SearchParams(
           name: name,
-          artist: _extractArtistFromDescription(description, afterIndex: 0),
+          artist: _artistFrom(description, 1),
           imageUrl: imageUrl,
           type: type,
         ),
         ContentType.album => SearchParams(
           album: name,
-          artist: _extractArtistFromDescription(description, afterIndex: 1),
+          artist: _artistFrom(description, 2),
           imageUrl: imageUrl,
           type: type,
         ),
@@ -155,17 +139,9 @@ class SpotifyService implements MusicService {
     }
   }
 
-  String? _extractArtistFromDescription(
-    String description, {
-    required int afterIndex,
-  }) {
-    final parts = description.split('·').map((s) => s.trim()).toList();
-    final artistIndex = afterIndex + 1;
-    if (parts.length > artistIndex) {
-      final artist = parts[artistIndex];
-      if (artist.isNotEmpty) return artist;
-    }
-    return null;
+  String? _artistFrom(String description, int index) {
+    final artist = description.split('·').elementAtOrNull(index)?.trim();
+    return artist == null || artist.isEmpty ? null : artist;
   }
 
   Future<SearchParams> _apiLookup(String id, ContentType type) async {
@@ -174,7 +150,6 @@ class SpotifyService implements MusicService {
         final track = await _spotifyApi!.tracks.get(id).timeout(_timeout);
         return SearchParams(
           name: track.name,
-          album: track.album?.name,
           artist: track.artists?.firstOrNull?.name,
           imageUrl: track.album?.images?.firstOrNull?.url,
           type: ContentType.song,
@@ -197,10 +172,13 @@ class SpotifyService implements MusicService {
     }
   }
 
-  static Future<String?> _resolveShortLink(String url) async {
+  static Future<RegExpMatch?> _resolveShortLink(String text) async {
+    final shortUrl = _shortLinkPattern.firstMatch(text)?.group(0);
+    if (shortUrl == null) return null;
+
     final client = http.Client();
     try {
-      var current = url;
+      var current = normalizeUrl(shortUrl);
       for (var i = 0; i < 10; i++) {
         final request = http.Request('GET', Uri.parse(current))
           ..followRedirects = false;
@@ -208,7 +186,8 @@ class SpotifyService implements MusicService {
         final location = response.headers['location'];
         if (location == null) return null;
         final next = Uri.parse(current).resolve(location).toString();
-        if (_spotifyUrlPattern.hasMatch(next)) return next;
+        final match = _spotifyUrlPattern.firstMatch(next);
+        if (match != null) return match;
         current = next;
       }
       debugPrint('Spotify short link: too many redirects');

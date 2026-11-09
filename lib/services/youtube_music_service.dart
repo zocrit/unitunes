@@ -19,18 +19,14 @@ class YoutubeMusicService implements MusicService {
     r'music\.youtube\.com/channel/([a-zA-Z0-9_-]+)',
   );
 
-  final String _clientVersion;
-
-  YoutubeMusicService() : _clientVersion = _buildClientVersion();
-
-  static String _buildClientVersion() {
+  static final _clientVersion = () {
     final now = DateTime.now().toUtc();
     final date =
         '${now.year}'
         '${now.month.toString().padLeft(2, '0')}'
         '${now.day.toString().padLeft(2, '0')}';
     return '1.$date.01.00';
-  }
+  }();
 
   @override
   String get id => 'youtube_music';

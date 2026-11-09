@@ -99,8 +99,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   bool _launchedFromShare = false;
   bool _closing = false;
 
-  late StreamSubscription _intentSub;
-  StreamSubscription? _targetEventSub;
+  late final StreamSubscription _intentSub;
+  late final StreamSubscription _targetEventSub;
   final List<MusicService> _services = [
     SpotifyService(
       clientId: const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
@@ -433,7 +433,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   void dispose() {
     _pulseController.dispose();
     _intentSub.cancel();
-    _targetEventSub?.cancel();
+    _targetEventSub.cancel();
     _pasteController.dispose();
     super.dispose();
   }
