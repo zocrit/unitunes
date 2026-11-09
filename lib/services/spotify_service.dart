@@ -54,9 +54,13 @@ class SpotifyService implements MusicService {
     final type = ContentType.fromSegment(match.group(1)!);
     final id = match.group(2)!;
 
-    final html = await fetchHtml(match.group(0)!);
-    final scraped = html == null ? null : _parseJsonLd(html, type);
-    if (scraped != null) return scraped;
+    try {
+      final scraped = _parseJsonLd(await fetchHtml(match.group(0)!), type);
+      if (scraped != null) return scraped;
+    } catch (e) {
+      if (_spotifyApi == null) rethrow;
+      debugPrint('Spotify scrape failed: $e');
+    }
 
     return _spotifyApi == null ? null : _apiLookup(id, type);
   }

@@ -25,12 +25,14 @@ const kBrowserUserAgent =
 
 String normalizeUrl(String url) => url.startsWith('http') ? url : 'https://$url';
 
-Future<String?> fetchHtml(String url) async {
+Future<String> fetchHtml(String url) async {
   final response = await http.get(
     Uri.parse(normalizeUrl(url)),
     headers: {'User-Agent': kBrowserUserAgent},
   ).timeout(const Duration(seconds: 10));
-  if (response.statusCode != 200) return null;
+  if (response.statusCode != 200) {
+    throw http.ClientException('status ${response.statusCode} for $url');
+  }
   return response.body;
 }
 

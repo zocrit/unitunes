@@ -65,9 +65,7 @@ class YoutubeMusicService implements MusicService {
       return null;
     }
 
-    final html = await fetchHtml(url);
-    if (html == null) return null;
-    final og = ogMetaFrom(html);
+    final og = ogMetaFrom(await fetchHtml(url));
     final title = og.title;
     if (title == null) return null;
 

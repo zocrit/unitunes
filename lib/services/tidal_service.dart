@@ -35,9 +35,7 @@ class TidalService implements MusicService {
     if (match == null) return null;
 
     final type = ContentType.fromSegment(match.group(1)!);
-    final html = await fetchHtml(match.group(0)!);
-    if (html == null) return null;
-    final og = ogMetaFrom(html);
+    final og = ogMetaFrom(await fetchHtml(match.group(0)!));
     final title = og.title;
     if (title == null) return null;
 
