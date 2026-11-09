@@ -387,16 +387,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   Future<void> _shareAndFinish(String url) async {
     if (_useMinimalOverlay) _setConversion(const Idle());
     await shareLink(url);
-    _exitOrReset();
+    if (mounted) _exitOrReset();
   }
 
   Future<void> _openAndFinish(String url) async {
-    try {
-      await openLink(url);
-    } catch (e) {
-      debugPrint('open link failed: $e');
-      if (mounted) Fluttertoast.showToast(msg: "Couldn't open link");
-    }
+    await openLink(url);
     if (mounted) _exitOrReset();
   }
 
