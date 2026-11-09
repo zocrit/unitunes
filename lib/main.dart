@@ -389,8 +389,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   }
 
   Future<void> _openAndFinish(String url) async {
-    await openLink(url);
-    _exitOrReset();
+    try {
+      await openLink(url);
+    } catch (e) {
+      debugPrint('open link failed: $e');
+      if (mounted) Fluttertoast.showToast(msg: "Couldn't open link");
+    }
+    if (mounted) _exitOrReset();
   }
 
   void _exitOrReset() {
