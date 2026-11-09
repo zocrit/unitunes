@@ -83,12 +83,24 @@ void main() {
       );
     });
 
-    test('ignores plain youtube links', () {
+    test('ignores plain youtube links and non-album playlists', () {
       expect(
         ytm.detect('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
         isFalse,
       );
       expect(ytm.detect('https://youtu.be/dQw4w9WgXcQ'), isFalse);
+      expect(
+        ytm.detect(
+          'https://music.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf',
+        ),
+        isFalse,
+      );
+      expect(
+        ytm.detect(
+          'https://music.youtube.com/browse/VLPLrAXtmErZgOeiKm4sgNOknGvNjby9efdf',
+        ),
+        isFalse,
+      );
     });
   });
 

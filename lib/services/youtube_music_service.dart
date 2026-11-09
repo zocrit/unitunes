@@ -12,8 +12,8 @@ class YoutubeMusicService implements MusicService {
   static final _watchPattern = RegExp(
     r'music\.youtube\.com/watch\?v=([a-zA-Z0-9_-]+)',
   );
-  static final _browsePattern = RegExp(
-    r'music\.youtube\.com/(?:browse/|playlist\?list=)([a-zA-Z0-9_-]+)',
+  static final _albumPattern = RegExp(
+    r'music\.youtube\.com/(?:browse/MPREb_|playlist\?list=OLAK5uy_)([a-zA-Z0-9_-]+)',
   );
   static final _channelPattern = RegExp(
     r'music\.youtube\.com/channel/([a-zA-Z0-9_-]+)',
@@ -44,7 +44,7 @@ class YoutubeMusicService implements MusicService {
   @override
   bool detect(String text) {
     return _watchPattern.hasMatch(text) ||
-        _browsePattern.hasMatch(text) ||
+        _albumPattern.hasMatch(text) ||
         _channelPattern.hasMatch(text);
   }
 
@@ -55,7 +55,7 @@ class YoutubeMusicService implements MusicService {
     if (_watchPattern.firstMatch(text) case final m?) {
       type = ContentType.song;
       url = m.group(0)!;
-    } else if (_browsePattern.firstMatch(text) case final m?) {
+    } else if (_albumPattern.firstMatch(text) case final m?) {
       type = ContentType.album;
       url = m.group(0)!;
     } else if (_channelPattern.firstMatch(text) case final m?) {
