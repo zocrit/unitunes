@@ -1,17 +1,18 @@
 # UniTunes
 
-Android app that converts music links between Spotify, YouTube Music, and Tidal.
+Android app for sending music to friends who use a different streaming service.
 
-Share a link from any of the three services and get a converted link for whichever platform you want.
+Share a song to UniTunes instead of your chat app, pick their platform, and it hands you back the share sheet with the converted link ready to send (without having to manually go through an external app or copy-pasting anything).
 
 ## Requirements
 
 - Flutter SDK with Dart 3.11+
+- Android SDK and JDK 17 or newer
 - API keys for each service you want to search against
 
 ## Running
 
-Parsing links works without any keys. Searching needs them:
+Parsing links works without any keys while searching needs them:
 
 ```bash
 flutter run \
@@ -21,19 +22,20 @@ flutter run \
   --dart-define=SPOTIFY_CLIENT_SECRET=your_secret
 ```
 
-YT Music and Tidal use the public keys baked into their own web apps. Grab them from browser dev tools on music.youtube.com and listen.tidal.com. Spotify credentials come from the [developer dashboard](https://developer.spotify.com/dashboard).
+`flutter build apk --release` takes the same flags if you want an APK.
 
-Skip a key and that service's search won't work. The rest still does.
+YouTube Music and Tidal use the public keys baked into their own web apps. 
+- For YouTube Music, search the page source of music.youtube.com for `INNERTUBE_API_KEY`. 
+- For Tidal, open dev tools on listen.tidal.com and look for the `x-tidal-token` header on requests to api.tidal.com. 
+- Spotify credentials come from the [developer dashboard](https://developer.spotify.com/dashboard).
 
 ## How it works
 
-Share a music link, pick UniTunes in the share sheet, then the platform you want. The app figures out which service the link is from, scrapes track/artist/album info from the page, searches the target service and hands the result back to the share sheet.
-
-Spotify links are parsed from JSON-LD metadata on the page, or via the Spotify API if credentials are configured. YouTube Music and Tidal links use OpenGraph meta tags. On the search side, YouTube Music goes through the InnerTube API, Spotify uses its Web API, and Tidal uses the v1 API with the token from its web player.
+Share a music link then pick UniTunes in the share sheet followed by the platform you want. It will figure out which service the link is from, scrape track/artist/album info from the page, search the target service and hand the result back to the share sheet.
 
 ## Platform support
 
-Android only for now, other platforms support will be coming later.
+Android only for now.
 
 ## License
 
