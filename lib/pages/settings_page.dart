@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'models/default_action.dart';
+import '../models/default_action.dart';
 
 class SettingsPage extends StatefulWidget {
   final DefaultAction defaultAction;

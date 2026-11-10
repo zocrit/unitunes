@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'models/history_entry.dart';
-import 'services/history_service.dart';
-import 'services/music_service.dart';
-import 'widgets/entry_actions.dart';
-import 'widgets/history_tile.dart';
+import '../models/history_entry.dart';
+import '../services/history_service.dart';
+import '../services/music_service.dart';
+import '../widgets/entry_actions.dart';
+import '../widgets/history_tile.dart';
 
 class HistoryPage extends StatefulWidget {
   final HistoryService historyService;

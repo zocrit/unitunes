@@ -13,13 +13,13 @@ import 'services/music_service.dart';
 import 'services/spotify_service.dart';
 import 'services/youtube_music_service.dart';
 import 'services/tidal_service.dart';
-import 'history_page.dart';
+import 'pages/history_page.dart';
 import 'widgets/artwork.dart';
 import 'widgets/entry_actions.dart';
 import 'widgets/entry_detail.dart';
 import 'widgets/history_tile.dart';
 import 'prefs_keys.dart';
-import 'settings_page.dart';
+import 'pages/settings_page.dart';
 import 'utils.dart';
 
 Future<void> main() async {
