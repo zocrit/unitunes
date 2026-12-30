@@ -1,19 +1,21 @@
 import 'dart:convert';
 import 'dart:ui';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/search_models.dart';
 import 'music_service.dart';
 
 class TidalService implements MusicService {
+  final String _token;
+
   static final _tidalUrlPattern = RegExp(
     r'(?:listen\.tidal\.com|tidal\.com(?:/browse)?)/(track|album|artist)/([a-zA-Z0-9-]+)(?:/\w+)?',
   );
 
   static const _apiBase = 'https://api.tidal.com/v1';
-  static const _token = String.fromEnvironment('TIDAL_TOKEN');
   static final _countryCode =
       PlatformDispatcher.instance.locale.countryCode ?? 'US';
+
+  TidalService({String token = ''}) : _token = token;
 
   @override
   String get id => 'tidal';
@@ -23,6 +25,9 @@ class TidalService implements MusicService {
 
   @override
   Color get brandColor => const Color(0xFFFFFFFF);
+
+  @override
+  bool get canSearch => _token.isNotEmpty;
 
   @override
   bool detect(String text) {
@@ -39,56 +44,48 @@ class TidalService implements MusicService {
     final title = og.title;
     if (title == null) return null;
 
-    if (type == ContentType.artist) {
-      return SearchParams(artist: title, imageUrl: og.image, type: type);
-    }
-
-    final sep = title.indexOf(' - ');
-    final artist = sep == -1 ? null : title.substring(0, sep);
-    final name = sep == -1 ? title : title.substring(sep + 3);
+    final sep = type == ContentType.artist ? -1 : title.indexOf(' - ');
     return SearchParams(
-      name: type == ContentType.song ? name : null,
-      album: type == ContentType.album ? name : null,
-      artist: artist,
+      title: sep == -1 ? title : title.substring(sep + 3),
+      artist: sep == -1 ? null : title.substring(0, sep),
       imageUrl: og.image,
       type: type,
     );
   }
 
   @override
-  Future<SearchResult?> search(SearchParams params) async {
-    if (_token.isEmpty) {
-      debugPrint('Tidal search: no key');
-      return null;
-    }
-
+  Future<List<SearchResult>> search(SearchParams params) async {
     final segment = params.type.urlSegment;
     final titleKey = params.type == ContentType.artist ? 'name' : 'title';
 
     final uri = Uri.parse('$_apiBase/search/${segment}s').replace(
       queryParameters: {
         'query': params.query,
-        'limit': '1',
+        'limit': '5',
         'countryCode': _countryCode,
       },
     );
 
     final response = await http
         .get(uri, headers: {'x-tidal-token': _token})
-        .timeout(const Duration(seconds: 10));
+        .timeout(kRequestTimeout);
 
     if (response.statusCode != 200) {
       throw http.ClientException('Tidal search: status ${response.statusCode}');
     }
 
     final items = jsonDecode(response.body)['items'] as List? ?? [];
-    final item = items.firstOrNull;
-    final id = item?['id'];
-    final title = item?[titleKey] as String?;
-    if (id == null || title == null || title.isEmpty) return null;
-    return SearchResult(
-      url: 'https://tidal.com/browse/$segment/$id',
-      title: title,
-    );
+    return [
+      for (final item in items)
+        if (item case {'id': final Object id})
+          if (item[titleKey] case final String title when title.isNotEmpty)
+            SearchResult(
+              url: 'https://tidal.com/browse/$segment/$id',
+              title: title,
+              artist: (item['artists'] as List?)
+                  ?.map((a) => a['name'])
+                  .join(', '),
+            ),
+    ];
   }
 }

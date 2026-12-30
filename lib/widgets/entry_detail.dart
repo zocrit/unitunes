@@ -36,10 +36,21 @@ class ConversionDetailContent extends StatelessWidget {
             const SizedBox(height: 8),
             _linkRow(context, 'To $targetName', entry.targetUrl),
             const SizedBox(height: 16),
-            FilledButton.tonalIcon(
-              onPressed: () => openLink(entry.targetUrl),
-              icon: const Icon(Icons.open_in_new),
-              label: Text('Open in $targetName'),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => shareLink(entry.targetUrl),
+                  icon: const Icon(Icons.share),
+                  label: const Text('Share'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () => openLink(entry.targetUrl),
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text('Open in $targetName'),
+                ),
+              ],
             ),
           ],
         ),
@@ -73,8 +84,9 @@ class ConversionDetailContent extends StatelessWidget {
               ),
             ),
             IconButton(
-              onPressed: () => copyAndNotify(context, url),
+              onPressed: () => copyLink(url),
               icon: const Icon(Icons.copy, size: 18),
+              tooltip: 'Copy link',
               visualDensity: VisualDensity.compact,
             ),
           ],

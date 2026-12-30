@@ -10,8 +10,7 @@ class Idle extends ConversionState {
 
 class Converting extends ConversionState {
   final String? imageUrl;
-  final String? sourceId;
-  const Converting({this.imageUrl, this.sourceId});
+  const Converting({this.imageUrl});
 }
 
 class Converted extends ConversionState {
@@ -22,5 +21,10 @@ class Converted extends ConversionState {
 class ConversionError extends ConversionState {
   final String message;
   final String? imageUrl;
-  const ConversionError({required this.message, this.imageUrl});
+  final bool canRetry;
+  const ConversionError({
+    required this.message,
+    this.imageUrl,
+    this.canRetry = false,
+  });
 }

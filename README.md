@@ -8,15 +8,14 @@ Share a song to UniTunes instead of your chat app, pick their platform, and it h
 
 - Flutter SDK with Dart 3.11+
 - Android SDK and JDK 17 or newer
-- API keys for each service you want to search against
+- API keys if you want to convert to Spotify or Tidal
 
 ## Running
 
-Parsing links works without any keys while searching needs them:
+Converting to YouTube Music works without any keys. Spotify and Tidal need them:
 
 ```bash
 flutter run \
-  --dart-define=YOUTUBE_MUSIC_API_KEY=your_key \
   --dart-define=TIDAL_TOKEN=your_token \
   --dart-define=SPOTIFY_CLIENT_ID=your_id \
   --dart-define=SPOTIFY_CLIENT_SECRET=your_secret
@@ -24,10 +23,16 @@ flutter run \
 
 `flutter build apk --release` takes the same flags if you want an APK.
 
-YouTube Music and Tidal use the public keys baked into their own web apps. 
-- For YouTube Music, search the page source of music.youtube.com for `INNERTUBE_API_KEY`. 
-- For Tidal, open dev tools on listen.tidal.com and look for the `x-tidal-token` header on requests to api.tidal.com. 
+- Tidal uses the public key baked into its own web app. Open dev tools on listen.tidal.com and look for the `x-tidal-token` header on requests to api.tidal.com. 
 - Spotify credentials come from the [developer dashboard](https://developer.spotify.com/dashboard).
+
+## Tests
+
+`flutter test` uses saved pages. To run against the real sites:
+
+```bash
+flutter test --run-skipped --tags live
+```
 
 ## How it works
 

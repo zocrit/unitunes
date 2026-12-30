@@ -32,11 +32,22 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:autoRemoveFromRecents="true"
+            android:theme="@style/ShareTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity-alias
             android:name=".ShareToYouTubeMusic"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareActivity"
             android:label="@string/share_youtube_music"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_share_youtube_music"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
@@ -51,9 +62,9 @@
 
         <activity-alias
             android:name=".ShareToTidal"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareActivity"
             android:label="@string/share_tidal"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_share_tidal"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
@@ -68,9 +79,9 @@
 
         <activity-alias
             android:name=".ShareToSpotify"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".ShareActivity"
             android:label="@string/share_spotify"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_share_spotify"
             android:enabled="true"
             android:exported="true">
             <intent-filter>

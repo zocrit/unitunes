@@ -23,6 +23,9 @@ class HistoryEntry {
   final String? imageUrl;
   final String? artist;
 
+  // false for entries from before 0.4.0
+  final bool verified;
+
   HistoryEntry({
     required this.title,
     required this.sourceUrl,
@@ -32,6 +35,7 @@ class HistoryEntry {
     required this.timestamp,
     this.imageUrl,
     this.artist,
+    this.verified = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -43,7 +47,11 @@ class HistoryEntry {
     'timestamp': timestamp.toIso8601String(),
     if (imageUrl != null) 'imageUrl': imageUrl,
     if (artist != null) 'artist': artist,
+    if (verified) 'verified': true,
   };
+
+  bool isFor(String sourceUrl, String targetId) =>
+      this.sourceUrl == sourceUrl && this.targetId == targetId;
 
   String get displayTitle => artist == null ? title : '$title - $artist';
 
@@ -65,5 +73,6 @@ class HistoryEntry {
     timestamp: DateTime.parse(json['timestamp'] as String),
     imageUrl: json['imageUrl'] as String?,
     artist: json['artist'] as String?,
+    verified: json['verified'] == true,
   );
 }

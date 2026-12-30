@@ -83,6 +83,17 @@ void main() {
       );
     });
 
+    test('detects songs with other params first', () {
+      expect(
+        ytm.detect(
+          'https://music.youtube.com/watch?list=RDAMVMx&v=dQw4w9WgXcQ',
+        ),
+        isTrue,
+      );
+      expect(ytm.detect('music.youtube.com/watch?v=dQw4w9WgXcQ'), isTrue);
+      expect(ytm.detect('https://music.youtube.com/watch?list=x'), isFalse);
+    });
+
     test('ignores plain youtube links and non-album playlists', () {
       expect(
         ytm.detect('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),

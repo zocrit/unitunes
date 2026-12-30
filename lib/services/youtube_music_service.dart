@@ -1,23 +1,12 @@
 import 'dart:convert';
 import 'dart:ui';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/search_models.dart';
 import 'music_service.dart';
 
 class YoutubeMusicService implements MusicService {
   static const _searchUrl = 'https://music.youtube.com/youtubei/v1/search';
-  static const _apiKey = String.fromEnvironment('YOUTUBE_MUSIC_API_KEY');
-
-  static final _watchPattern = RegExp(
-    r'music\.youtube\.com/watch\?v=([a-zA-Z0-9_-]+)',
-  );
-  static final _albumPattern = RegExp(
-    r'music\.youtube\.com/(?:browse/MPREb_|playlist\?list=OLAK5uy_)([a-zA-Z0-9_-]+)',
-  );
-  static final _channelPattern = RegExp(
-    r'music\.youtube\.com/channel/([a-zA-Z0-9_-]+)',
-  );
+  static final _urlPattern = RegExp(r'music\.youtube\.com/\S+');
 
   static final _clientVersion = () {
     final now = DateTime.now().toUtc();
@@ -38,64 +27,69 @@ class YoutubeMusicService implements MusicService {
   Color get brandColor => const Color(0xFFFF0000);
 
   @override
-  bool detect(String text) {
-    return _watchPattern.hasMatch(text) ||
-        _albumPattern.hasMatch(text) ||
-        _channelPattern.hasMatch(text);
+  bool get canSearch => true;
+
+  @override
+  bool detect(String text) => _match(text) != null;
+
+  static (ContentType, String)? _match(String text) {
+    final link = _urlPattern.firstMatch(text)?.group(0);
+    final uri = link == null ? null : Uri.tryParse('https://$link');
+    if (uri == null) return null;
+
+    const base = 'https://music.youtube.com';
+    return switch (uri.pathSegments) {
+      ['watch'] => switch (uri.queryParameters['v']) {
+        final v? when v.isNotEmpty => (ContentType.song, '$base/watch?v=$v'),
+        _ => null,
+      },
+      ['playlist'] => switch (uri.queryParameters['list']) {
+        final list? when list.startsWith('OLAK5uy_') => (
+          ContentType.album,
+          '$base/playlist?list=$list',
+        ),
+        _ => null,
+      },
+      ['browse', final id] when id.startsWith('MPREb_') => (
+        ContentType.album,
+        '$base/browse/$id',
+      ),
+      ['channel', final id] when id.isNotEmpty => (
+        ContentType.artist,
+        '$base/channel/$id',
+      ),
+      _ => null,
+    };
   }
 
   @override
   Future<SearchParams?> parse(String text) async {
-    final ContentType type;
-    final String url;
-    if (_watchPattern.firstMatch(text) case final m?) {
-      type = ContentType.song;
-      url = m.group(0)!;
-    } else if (_albumPattern.firstMatch(text) case final m?) {
-      type = ContentType.album;
-      url = m.group(0)!;
-    } else if (_channelPattern.firstMatch(text) case final m?) {
-      type = ContentType.artist;
-      url = m.group(0)!;
-    } else {
-      return null;
-    }
+    final match = _match(text);
+    if (match == null) return null;
+    final (type, url) = match;
 
     final og = ogMetaFrom(await fetchHtml(url));
     final title = og.title;
     if (title == null) return null;
 
-    return switch (type) {
-      ContentType.song => SearchParams(
-        name: title,
-        artist: og.description,
-        imageUrl: og.image,
-        type: type,
-      ),
-      ContentType.album => SearchParams(
-        album: title,
-        artist: og.description?.split('•').last.trim(),
-        imageUrl: og.image,
-        type: type,
-      ),
-      ContentType.artist => SearchParams(
-        artist: title,
-        imageUrl: og.image,
-        type: type,
-      ),
-    };
+    return SearchParams(
+      title: title,
+      artist: switch (type) {
+        ContentType.song => og.description,
+        // "Album • Eminem"
+        ContentType.album => og.description?.split('•').last.trim(),
+        ContentType.artist => null,
+      },
+      imageUrl: og.image,
+      type: type,
+    );
   }
 
   @override
-  Future<SearchResult?> search(SearchParams params) async {
-    if (_apiKey.isEmpty) {
-      debugPrint('YT Music search: no key');
-      return null;
-    }
-
+  Future<List<SearchResult>> search(SearchParams params) async {
     final response = await http
         .post(
-          Uri.parse('$_searchUrl?key=$_apiKey'),
+          Uri.parse(_searchUrl),
           headers: {
             'Content-Type': 'application/json',
             'User-Agent': kBrowserUserAgent,
@@ -115,7 +109,7 @@ class YoutubeMusicService implements MusicService {
             },
           }),
         )
-        .timeout(const Duration(seconds: 10));
+        .timeout(kRequestTimeout);
 
     if (response.statusCode != 200) {
       throw http.ClientException(
@@ -123,23 +117,18 @@ class YoutubeMusicService implements MusicService {
       );
     }
 
-    return _firstResult(jsonDecode(response.body), params.type);
+    return _results(jsonDecode(response.body), params.type);
   }
 
-  SearchResult? _firstResult(Map<String, dynamic> data, ContentType type) {
-    final contents =
+  List<SearchResult> _results(Map<String, dynamic> data, ContentType type) {
+    final List? sections =
         data['contents']?['tabbedSearchResultsRenderer']?['tabs']?[0]?['tabRenderer']?['content']?['sectionListRenderer']?['contents'];
-    if (contents == null) return null;
 
-    for (final section in contents) {
-      final shelf = section['musicShelfRenderer'];
-      if (shelf == null) continue;
-      for (final item in shelf['contents'] ?? []) {
-        final parsed = _parseItem(item, type);
-        if (parsed != null) return parsed;
-      }
-    }
-    return null;
+    return [
+      for (final section in sections ?? [])
+        for (final item in section['musicShelfRenderer']?['contents'] ?? [])
+          ?_parseItem(item, type),
+    ];
   }
 
   SearchResult? _parseItem(Map<String, dynamic> item, ContentType type) {
@@ -161,12 +150,26 @@ class YoutubeMusicService implements MusicService {
       }
     }
 
-    final cols = renderer['flexColumns'] as List?;
-    final title =
-        cols?[0]?['musicResponsiveListItemFlexColumnRenderer']?['text']?['runs']?[0]?['text']
-            as String?;
+    final columns = [
+      for (final col in renderer['flexColumns'] as List? ?? [])
+        _columnText(col['musicResponsiveListItemFlexColumnRenderer']),
+    ];
+    final title = columns.firstOrNull;
+    if (url == null || title == null || title.isEmpty) return null;
 
-    if (url == null || title == null) return null;
-    return SearchResult(url: url, title: title);
+    // "Artist • Album • 4:55" or "Album • Artist • 2017"
+    final details = columns.elementAtOrNull(1)?.split(' • ');
+    return SearchResult(
+      url: url,
+      title: title,
+      artist: switch (type) {
+        ContentType.song => details?.first,
+        ContentType.album => details?.elementAtOrNull(1),
+        ContentType.artist => null,
+      },
+    );
   }
+
+  static String _columnText(dynamic column) =>
+      [for (final run in column?['text']?['runs'] ?? []) run['text']].join();
 }

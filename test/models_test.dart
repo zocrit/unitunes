@@ -4,40 +4,24 @@ import 'package:unitunes/models/search_models.dart';
 
 void main() {
   group('SearchParams.query', () {
-    test('song is name plus artist', () {
+    test('is title plus artist', () {
       final p = SearchParams(
-        name: 'Billie Jean',
+        title: 'Billie Jean',
         artist: 'Michael Jackson',
         type: ContentType.song,
       );
       expect(p.query, 'Billie Jean Michael Jackson');
     });
 
-    test('album ignores name, artist ignores album', () {
-      expect(
-        SearchParams(
-          name: 'x',
-          album: 'Thriller',
-          artist: 'MJ',
-          type: ContentType.album,
-        ).query,
-        'Thriller MJ',
-      );
-      expect(
-        SearchParams(
-          album: 'Thriller',
-          artist: 'MJ',
-          type: ContentType.artist,
-        ).query,
-        'MJ',
-      );
-    });
-
-    test('skips missing and empty parts', () {
-      expect(
-        SearchParams(name: 'Solo', artist: '', type: ContentType.song).query,
-        'Solo',
-      );
+    test('skips missing and empty artist', () {
+      for (final artist in [null, '']) {
+        final p = SearchParams(
+          title: 'Solo',
+          artist: artist,
+          type: ContentType.song,
+        );
+        expect(p.query, 'Solo');
+      }
     });
   });
 
@@ -75,6 +59,10 @@ void main() {
     test('reads entries written before the type field was dropped', () {
       final json = entry.toJson()..['type'] = 'song';
       expect(HistoryEntry.fromJson(json).title, 'Billie Jean');
+    });
+
+    test('old entries are not verified', () {
+      expect(HistoryEntry.fromJson(entry.toJson()).verified, isFalse);
     });
 
     test('displayTitle only appends the artist when there is one', () {

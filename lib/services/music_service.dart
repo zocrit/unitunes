@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:ui';
 import 'package:http/http.dart' as http;
 import '../models/search_models.dart';
@@ -7,9 +8,11 @@ abstract class MusicService {
   String get displayName;
   Color get brandColor;
 
+  bool get canSearch;
+
   bool detect(String text);
   Future<SearchParams?> parse(String text);
-  Future<SearchResult?> search(SearchParams params);
+  Future<List<SearchResult>> search(SearchParams params);
 }
 
 extension MusicServiceLookup on List<MusicService> {
@@ -20,11 +23,33 @@ extension MusicServiceLookup on List<MusicService> {
   Color? colorFor(String id) => byId(id)?.brandColor;
 }
 
+const kRequestTimeout = Duration(seconds: 10);
+
 const kBrowserUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 
 String normalizeUrl(String url) =>
     url.startsWith('http') ? url : 'https://$url';
+
+final _urlPattern = RegExp(r'https?://\S+');
+final _trailingPunctuation = RegExp(r'''[.,;:!?)\]}'"]+$''');
+
+String cleanLink(String text) {
+  final raw = _urlPattern
+      .firstMatch(text)
+      ?.group(0)
+      ?.replaceFirst(_trailingPunctuation, '');
+  if (raw == null) return text.trim();
+  final uri = Uri.tryParse(raw);
+  if (uri == null || !uri.queryParameters.containsKey('si')) return raw;
+  final params = Map.of(uri.queryParameters)..remove('si');
+  return Uri(
+    scheme: uri.scheme,
+    host: uri.host,
+    path: uri.path,
+    queryParameters: params.isEmpty ? null : params,
+  ).toString();
+}
 
 Future<String> fetchHtml(String url) async {
   final response = await http
@@ -32,11 +57,12 @@ Future<String> fetchHtml(String url) async {
         Uri.parse(normalizeUrl(url)),
         headers: {'User-Agent': kBrowserUserAgent},
       )
-      .timeout(const Duration(seconds: 10));
+      .timeout(kRequestTimeout);
   if (response.statusCode != 200) {
     throw http.ClientException('status ${response.statusCode} for $url');
   }
-  return response.body;
+  // not response.body, Tidal sends no charset
+  return utf8.decode(response.bodyBytes, allowMalformed: true);
 }
 
 final _metaContent = RegExp(r'''content=(["'])(.*?)\1''');

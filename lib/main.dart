@@ -2,16 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'pages/home_page.dart';
 import 'prefs_keys.dart';
+import 'services/share_intents.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(MyApp(prefs: await SharedPreferences.getInstance()));
+  // before runApp so the home page doesn't flash
+  final share = await initialShare();
+  runApp(
+    MyApp(prefs: await SharedPreferences.getInstance(), initialShare: share),
+  );
 }
 
 class MyApp extends StatefulWidget {
   final SharedPreferences prefs;
+  final Share? initialShare;
 
-  const MyApp({super.key, required this.prefs});
+  const MyApp({super.key, required this.prefs, required this.initialShare});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -45,6 +51,7 @@ class _MyAppState extends State<MyApp> {
       themeMode: _themeMode,
       home: HomePage(
         prefs: widget.prefs,
+        initialShare: widget.initialShare,
         themeMode: _themeMode,
         onThemeModeChanged: _setThemeMode,
       ),

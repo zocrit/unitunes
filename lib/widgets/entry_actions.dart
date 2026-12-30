@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/history_entry.dart';
+import '../services/history_service.dart';
 import '../services/music_service.dart';
 import '../utils.dart';
 import 'entry_detail.dart';
@@ -8,12 +9,13 @@ void showBrowseActionSheet(
   BuildContext context,
   HistoryEntry entry,
   List<MusicService> services,
+  HistoryService history,
 ) {
   showEntryActionSheet(
     context,
     title: entry.title,
     targetLabel: services.displayNameFor(entry.targetId),
-    onCopy: () => copyAndNotify(context, entry.targetUrl),
+    onCopy: () => copyLink(entry.targetUrl),
     onShare: () => shareLink(entry.targetUrl),
     onOpen: () => openLink(entry.targetUrl),
     onShowDetails: () => Navigator.push(
@@ -22,6 +24,7 @@ void showBrowseActionSheet(
         builder: (_) => EntryDetailPage(entry: entry, services: services),
       ),
     ),
+    onRemove: () => history.remove(entry),
   );
 }
 
@@ -33,12 +36,15 @@ void showEntryActionSheet(
   required VoidCallback onShare,
   required VoidCallback onOpen,
   required VoidCallback onShowDetails,
+  VoidCallback? onRemove,
 }) {
   final actions = [
     (Icons.copy, 'Copy link', onCopy),
     (Icons.share, 'Share link', onShare),
     (Icons.open_in_new, 'Open in $targetLabel', onOpen),
     (Icons.info_outline, 'Show details', onShowDetails),
+    if (onRemove != null)
+      (Icons.delete_outline, 'Remove from history', onRemove),
   ];
 
   showModalBottomSheet(

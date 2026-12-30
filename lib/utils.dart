@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:share_plus/share_plus.dart';
@@ -26,9 +26,7 @@ Future<void> shareLink(String url) async {
   }
 }
 
-void copyAndNotify(BuildContext context, String text) {
-  Clipboard.setData(ClipboardData(text: text));
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(const SnackBar(content: Text('Link copied to clipboard')));
+void copyLink(String url) {
+  Clipboard.setData(ClipboardData(text: url));
+  Fluttertoast.showToast(msg: 'Link copied to clipboard');
 }

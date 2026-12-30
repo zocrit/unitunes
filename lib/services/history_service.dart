@@ -3,15 +3,19 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/history_entry.dart';
 
-class HistoryService {
+class HistoryService extends ChangeNotifier {
   static const _key = 'conversion_history';
   static const _maxEntries = 100;
 
   final SharedPreferences _prefs;
 
+  late List<HistoryEntry> _entries = _load();
+
   HistoryService(this._prefs);
 
-  List<HistoryEntry> load() {
+  List<HistoryEntry> get entries => _entries;
+
+  List<HistoryEntry> _load() {
     final raw = _prefs.getString(_key);
     if (raw == null) return [];
     final List list;
@@ -36,19 +40,39 @@ class HistoryService {
     }
   }
 
+  // ShareActivity writes to the same prefs
+  Future<void> reload() async {
+    await _prefs.reload();
+    _entries = _load();
+    notifyListeners();
+  }
+
+  HistoryEntry? find(String sourceUrl, String targetId) =>
+      _entries.where((e) => e.isFor(sourceUrl, targetId)).firstOrNull;
+
   Future<void> add(HistoryEntry entry) async {
-    final entries = load();
-    entries.insert(0, entry);
-    if (entries.length > _maxEntries) {
-      entries.removeRange(_maxEntries, entries.length);
-    }
+    await reload();
+    await _save([entry, ..._without(entry)].take(_maxEntries).toList());
+  }
+
+  Future<void> remove(HistoryEntry entry) async {
+    await reload();
+    await _save(_without(entry));
+  }
+
+  Future<void> clear() => _save([]);
+
+  List<HistoryEntry> _without(HistoryEntry entry) => [
+    for (final e in _entries)
+      if (!e.isFor(entry.sourceUrl, entry.targetId)) e,
+  ];
+
+  Future<void> _save(List<HistoryEntry> entries) async {
+    _entries = entries;
+    notifyListeners();
     await _prefs.setString(
       _key,
       jsonEncode(entries.map((e) => e.toJson()).toList()),
     );
-  }
-
-  Future<void> clear() async {
-    await _prefs.remove(_key);
   }
 }

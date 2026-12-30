@@ -55,4 +55,27 @@ void main() {
       'http://tidal.com/track/1',
     );
   });
+
+  test('cleanLink finds the link in text', () {
+    expect(
+      cleanLink('Listen to this (https://tidal.com/track/1).'),
+      'https://tidal.com/track/1',
+    );
+    expect(cleanLink('  tidal.com/track/1 '), 'tidal.com/track/1');
+  });
+
+  test('cleanLink drops si', () {
+    expect(
+      cleanLink('https://open.spotify.com/track/abc?si=123'),
+      'https://open.spotify.com/track/abc',
+    );
+    expect(
+      cleanLink('https://music.youtube.com/watch?v=abc&si=123&list=x'),
+      'https://music.youtube.com/watch?v=abc&list=x',
+    );
+    expect(
+      cleanLink('https://music.youtube.com/watch?v=abc'),
+      'https://music.youtube.com/watch?v=abc',
+    );
+  });
 }

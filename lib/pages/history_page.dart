@@ -2,33 +2,15 @@ import 'package:flutter/material.dart';
 import '../models/history_entry.dart';
 import '../services/history_service.dart';
 import '../services/music_service.dart';
-import '../widgets/entry_actions.dart';
 import '../widgets/history_tile.dart';
 
-class HistoryPage extends StatefulWidget {
-  final HistoryService historyService;
+class HistoryPage extends StatelessWidget {
+  final HistoryService history;
   final List<MusicService> services;
 
-  const HistoryPage({
-    super.key,
-    required this.historyService,
-    required this.services,
-  });
+  const HistoryPage({super.key, required this.history, required this.services});
 
-  @override
-  State<HistoryPage> createState() => _HistoryPageState();
-}
-
-class _HistoryPageState extends State<HistoryPage> {
-  late List<HistoryEntry> _entries;
-
-  @override
-  void initState() {
-    super.initState();
-    _entries = widget.historyService.load();
-  }
-
-  Future<void> _clearHistory() async {
+  Future<void> _clearHistory(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -48,25 +30,31 @@ class _HistoryPageState extends State<HistoryPage> {
         ],
       ),
     );
-    if (confirmed != true) return;
-    await widget.historyService.clear();
-    if (mounted) setState(() => _entries = []);
+    if (confirmed == true) await history.clear();
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: history,
+      builder: (context, _) => _buildPage(context, history.entries),
+    );
+  }
+
+  Widget _buildPage(BuildContext context, List<HistoryEntry> entries) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('History'),
         actions: [
-          if (_entries.isNotEmpty)
+          if (entries.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              onPressed: _clearHistory,
+              tooltip: 'Clear history',
+              onPressed: () => _clearHistory(context),
             ),
         ],
       ),
-      body: _entries.isEmpty
+      body: entries.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
@@ -81,16 +69,12 @@ class _HistoryPageState extends State<HistoryPage> {
               ),
             )
           : ListView.builder(
-              itemCount: _entries.length,
-              itemBuilder: (context, index) {
-                final entry = _entries[index];
-                return HistoryTile(
-                  entry: entry,
-                  targetName: widget.services.displayNameFor(entry.targetId),
-                  onTap: () =>
-                      showBrowseActionSheet(context, entry, widget.services),
-                );
-              },
+              itemCount: entries.length,
+              itemBuilder: (context, index) => HistoryTile(
+                entry: entries[index],
+                services: services,
+                history: history,
+              ),
             ),
     );
   }

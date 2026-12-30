@@ -4,12 +4,17 @@ import 'package:flutter/material.dart';
 class SmilePainter extends CustomPainter {
   final String text;
   final double curve;
+  final double fontSize;
 
-  const SmilePainter({required this.text, required this.curve});
+  const SmilePainter({
+    required this.text,
+    required this.curve,
+    required this.fontSize,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const style = TextStyle(color: Colors.white70, fontSize: 14);
+    final style = TextStyle(color: Colors.white70, fontSize: fontSize);
 
     const spacing = 1.5;
 
@@ -31,14 +36,14 @@ class SmilePainter extends CustomPainter {
     }
     anchorWidth += spacing * (anchorLen - 1);
 
-    final depth = 16.0 * curve;
+    final depth = 16.0 * curve * fontSize / 14;
     var x = (size.width - anchorWidth) / 2;
 
     for (var i = 0; i < text.length; i++) {
       final tp = painters[i];
       final charCenter = x + tp.width / 2;
       final t = (charCenter - size.width / 2) / (anchorWidth / 2);
-      final y = (size.height - 14) / 2 - depth * t * t;
+      final y = (size.height - fontSize) / 2 - depth * t * t;
       final angle = atan(-4 * depth * t / anchorWidth);
 
       canvas.save();
@@ -54,5 +59,5 @@ class SmilePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(SmilePainter old) =>
-      old.text != text || old.curve != curve;
+      old.text != text || old.curve != curve || old.fontSize != fontSize;
 }

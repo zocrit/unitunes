@@ -1,7 +1,7 @@
 enum DefaultAction {
   ask('Always ask'),
   copy('Copy to clipboard'),
-  share('Reshare'),
+  share('Share converted link'),
   open('Open link directly'),
   show('Show details');
 
